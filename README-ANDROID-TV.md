@@ -6,12 +6,14 @@ FilmX TV is a separate Android TV app package (`com.finalxgamers.filmxtv`) with 
 
 This applies to Xiaomi TVs running Android TV or Google TV:
 
-1. Download `FilmX-TV.apk` from the [FilmX TV 1.0.0 GitHub release](https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.0/FilmX-TV.apk) to a USB drive.
+1. Download `FilmX-TV.apk` from the [FilmX TV 1.0.1 GitHub release](https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.1/FilmX-TV.apk) to a USB drive.
 2. Connect the drive to the TV and open the APK using the TV's File Manager.
 3. If prompted, allow that file manager to install unknown apps, then return and confirm installation.
 4. Open **FilmX TV** from the TV's Apps list and use the D-pad/OK/Back buttons on the remote.
 
 Settings labels differ between Xiaomi TV models and Android versions. Only enable APK installation for the file manager you use, and turn it off again after installation if desired.
+
+If replacing an earlier FilmX TV installation, uninstall it first. Version 1.0.1 uses a new signing key; uninstalling may erase local app data.
 
 ## Updates
 

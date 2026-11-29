@@ -2,7 +2,9 @@
 
 This repository contains FilmX Android and desktop release assets. The `website-update` folder contains changed website files in their upload paths; copy them to the matching paths on the live FilmX host to publish the website changes. A GitHub commit does not update the InfinityFree-hosted site.
 
-Android updates use `app-update.json` in this repository's main branch. Publish the APK release first, then update the metadata to point to that release asset. Starting with Android 1.8.2, newer updates block the app, download with live progress, and require installation before FilmX can be used. Version 1.8.4 refreshes the FilmX branding and narrow-screen layout.
+Android updates use `app-update.json` and `app-update-tv.json` in this repository's main branch. Publish each APK release first, then update its metadata to point to that release asset. Newer app versions check for updates on launch and show an optional prompt with release notes; accepting opens the official release in the browser for manual installation.
+
+Android 1.9.2 and TV 1.0.1 use a new private release key. Existing installs signed with the old Android debug key must be uninstalled before installing these versions; uninstalling may erase local app data. The release key and signing configuration are stored outside the repository under `%LOCALAPPDATA%\FilmX-Android`; never commit or share them. Back up the key and its configuration securely so future APKs can update in place.
 
 Desktop installers are built and published by the **Build FilmX desktop apps** workflow in GitHub Actions.
 

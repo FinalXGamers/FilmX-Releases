@@ -203,7 +203,7 @@ button{font:inherit;color:inherit;background:none;border:0}
   border-top-color:var(--brand2);animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .fmx-update-lock{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;
-  padding:24px;background:rgba(7,8,12,.96);color:#eef1f8}
+  padding:24px;background:rgba(7,8,12,.84);color:#eef1f8}
 .fmx-update-card{width:min(100%,420px);text-align:center;padding:clamp(22px,6vw,36px);
   border:1px solid rgba(124,92,255,.28);border-radius:22px;background:#10131c;
   box-shadow:0 24px 80px rgba(0,0,0,.5)}
@@ -212,16 +212,13 @@ button{font:inherit;color:inherit;background:none;border:0}
 .fmx-update-eyebrow{margin-bottom:8px;color:#a99aff;font-size:10px;font-weight:700;letter-spacing:.16em}
 .fmx-update-card h1{font-size:clamp(22px,6vw,28px)}
 .fmx-update-copy{margin:12px auto 22px;max-width:34ch;color:#aeb6c8;font-size:13px;line-height:1.6}
-.fmx-update-progress{height:9px;overflow:hidden;border-radius:99px;background:#282c3a}
-.fmx-update-progress span{display:block;width:0;height:100%;border-radius:inherit;
-  background:linear-gradient(90deg,#7c5cff,#22d3ee);transition:width .25s ease}
-.fmx-update-progress.is-indeterminate span{width:35%;animation:fmx-update-progress 1.1s ease-in-out infinite alternate}
-@keyframes fmx-update-progress{to{transform:translateX(185%)}}
-.fmx-update-status{margin-top:14px;color:#f0f2f8;font-size:13px;font-weight:600}
-.fmx-update-details{min-height:20px;margin-top:5px;color:#8f98ab;font-size:11px}
-.fmx-update-card .btn{width:100%;justify-content:center;margin-top:16px}
-.fmx-update-card [hidden]{display:none}
-@media (prefers-reduced-motion:reduce){.fmx-update-progress.is-indeterminate span{animation:none}}
+.fmx-update-notes-title{margin:18px 0 7px;text-align:left;font-size:13px}
+.fmx-update-notes{max-height:28vh;overflow:auto;padding:12px;border:1px solid var(--line);
+  border-radius:10px;background:rgba(255,255,255,.035);color:#aeb6c8;
+  font-size:12px;line-height:1.55;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+.fmx-update-details{min-height:20px;margin-top:8px;color:#f2a5a5;font-size:11px}
+.fmx-update-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.fmx-update-actions .btn{width:100%;justify-content:center}
 .load-more{display:flex;justify-content:center;padding:24px 0}
 
 .dtl{display:grid;grid-template-columns:186px 1fr;gap:clamp(14px,2.6vw,26px)}
@@ -363,6 +360,8 @@ details[open] summary::after{content:'–'}
 .download-card>p{min-height:44px;margin:9px 0 16px;color:var(--muted);font-size:13px;line-height:1.55}
 .download-card .btn{min-height:42px}
 .download-card__note{display:block;margin-top:12px;color:var(--dim);font-size:10.5px;line-height:1.5}
+.download-card__note--warning{padding:9px 10px;border:1px solid rgba(245,196,81,.3);border-radius:8px;
+  background:rgba(245,196,81,.08);color:#f2cf85}
 .download-install-steps{display:grid;gap:10px;margin:0 0 16px;color:var(--muted);font-size:12px;line-height:1.5}
 .download-install-steps span{display:grid;gap:2px}
 .download-install-steps b{color:var(--fg-soft);font-weight:650}
