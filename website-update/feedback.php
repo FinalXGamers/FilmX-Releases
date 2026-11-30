@@ -34,10 +34,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
   respond(405, array('error' => 'Method not allowed.'));
 }
 
-$configPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'filmx-feedback-config.php';
+$configPath = __DIR__ . DIRECTORY_SEPARATOR . 'filmx-feedback-config.php';
 if (!is_file($configPath) || !is_readable($configPath)) {
   respond(503, array('error' => 'Feedback delivery is not configured.'));
 }
+define('FILMX_FEEDBACK_CONFIG_ACCESS', true);
 $feedbackConfig = require $configPath;
 $webhook = is_array($feedbackConfig) && isset($feedbackConfig['discordWebhookUrl'])
   ? trim((string)$feedbackConfig['discordWebhookUrl'])
