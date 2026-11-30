@@ -561,8 +561,16 @@ pages.about = function (main) {
   pr.onchange = function (e) { FMX.prefs.set('rememberProgress', e.target.checked); };
 
   document.getElementById('wipe').onclick = function () {
-    if (!confirm('Clear watchlist, progress and settings?')) return;
-    FMX.wipeAll(); location.reload();
+    U().confirm({
+      title: 'Clear all data?',
+      message: 'This will remove your watchlist, playback progress and preferences from this device. This cannot be undone.',
+      confirmLabel: 'Clear all data',
+      danger: true
+    }).then(function (confirmed) {
+      if (!confirmed) return;
+      FMX.wipeAll();
+      location.reload();
+    });
   };
 };
 

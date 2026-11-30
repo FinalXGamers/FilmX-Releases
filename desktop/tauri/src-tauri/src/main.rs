@@ -75,7 +75,7 @@ fn main() {
         .setup(|app| {
             let url = Url::parse(FILMX_ORIGIN)?;
             let script = format!(
-                "window.FMX_DESKTOP = Object.freeze({{version:{:?},platform:{:?},openExternal:function(url){{if(typeof url==='string'&&url.indexOf('https://')===0)location.assign(url)}}}});",
+                "document.addEventListener('contextmenu',function(event){{event.preventDefault();}},true);window.FMX_DESKTOP = Object.freeze({{version:{:?},platform:{:?},openExternal:function(url){{if(typeof url==='string'&&url.indexOf('https://')===0)location.assign(url)}}}});",
                 env!("CARGO_PKG_VERSION"),
                 PLATFORM
             );

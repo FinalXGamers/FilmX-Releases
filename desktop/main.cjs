@@ -53,6 +53,9 @@ function createWindow() {
     event.preventDefault();
     window.setTitle('FilmX · Made By FinalXGamers');
   });
+  window.webContents.on('context-menu', (event) => {
+    event.preventDefault();
+  });
   window.once('ready-to-show', () => window.show());
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (isDesktopUpdateUrl(url)) openExternal(url);

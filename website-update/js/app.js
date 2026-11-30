@@ -309,16 +309,20 @@ function checkDesktopUpdate() {
     var version = latest.tag_name.slice('desktop-v'.length);
     var notes = String(latest.body || '').trim();
     if (notes.length > 900) notes = notes.slice(0, 897) + '...';
-    var prompt = 'FilmX ' + version + ' is available (you have ' + appVersion + ').' +
-      '\n\nNew in this update:\n' + (notes || 'Bug fixes and improvements.') +
-      '\n\nDownload the update now?';
-    if (window.confirm(prompt)) {
+    return U.confirm({
+      title: 'FilmX ' + version + ' is available',
+      message: 'You have version ' + appVersion + '.\n\nWhat\'s new\n' +
+        (notes || 'Bug fixes and improvements.') + '\n\nDownload this update now?',
+      confirmLabel: 'Download update',
+      icon: 'download'
+    }).then(function (confirmed) {
+      if (!confirmed) return;
       if (desktopInfo && typeof desktopInfo.openExternal === 'function') {
         desktopInfo.openExternal(asset.browser_download_url);
       } else {
         window.open(asset.browser_download_url, '_blank', 'noopener');
       }
-    }
+    });
   }).catch(function (err) {
     console.warn('[FilmX] Desktop update check failed:', err);
   });

@@ -216,6 +216,8 @@ function mountHero(items) {
 
 /* ---------------- modal ---------------- */
 var escHandler = null;
+var pendingConfirm = null;
+var confirmQueue = [];
 function openModal(title, body, actions) {
   var root = document.getElementById('modal-root');
   root.innerHTML = '<div class="modal"><div class="modal__box">' +
@@ -230,15 +232,74 @@ function openModal(title, body, actions) {
   escHandler = FMX.on(document, 'keydown', function (e) { if (e.key === 'Escape') closeModal(); });
 }
 function closeModal() {
-  document.getElementById('modal-root').innerHTML = '';
+  var root = document.getElementById('modal-root');
+  if (root) root.innerHTML = '';
   if (escHandler) { escHandler(); escHandler = null; }
+  var resolve = pendingConfirm;
+  pendingConfirm = null;
+  if (resolve) resolve(false);
+  if (confirmQueue.length) setTimeout(showConfirm, 0);
+}
+function showConfirm() {
+  if (pendingConfirm || !confirmQueue.length) return;
+  var root = document.getElementById('modal-root');
+  if (root.innerHTML) closeModal();
+  var request = confirmQueue.shift();
+  var options = request.options;
+  pendingConfirm = request.resolve;
+
+  var title = String(options.title || 'Confirm action');
+  var message = String(options.message || '');
+  var label = String(options.confirmLabel || 'Continue');
+  var danger = options.danger === true;
+  var badgeIcon = options.icon || (danger ? 'trash' : 'download');
+  var actions = '<button type="button" class="btn" data-cancel>Cancel</button>' +
+    '<button type="button" class="btn ' + (danger ? 'btn--danger confirm-dialog__danger' : 'btn--pri') +
+    '" data-confirm>' + icon(badgeIcon, 14) + esc(label) + '</button>';
+
+  openModal(esc(title),
+    '<div class="confirm-dialog__content">' +
+      '<span class="confirm-dialog__mark" aria-hidden="true">' + icon(badgeIcon, 18) + '</span>' +
+      '<p class="confirm-dialog__copy" id="fmxConfirmMessage">' + esc(message) + '</p>' +
+    '</div>',
+    actions);
+
+  var box = root.querySelector('.modal__box');
+  box.classList.add('confirm-dialog');
+  if (danger) box.classList.add('confirm-dialog--danger');
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('aria-describedby', 'fmxConfirmMessage');
+  var heading = box.querySelector('.modal__hd h3');
+  heading.id = 'fmxConfirmTitle';
+  box.setAttribute('aria-labelledby', heading.id);
+  var bars = box.querySelectorAll('.modal__hd');
+  if (bars.length > 1) bars[1].classList.add('confirm-dialog__actions');
+
+  root.querySelector('[data-confirm]').onclick = function () {
+    var finish = pendingConfirm;
+    pendingConfirm = null;
+    closeModal();
+    if (finish) finish(true);
+  };
+  root.querySelector('[data-cancel]').onclick = closeModal;
+  root.querySelector('[data-cancel]').focus();
+}
+function confirm(options) {
+  var root = document.getElementById('modal-root');
+  if (!root) return Promise.reject(new Error('Confirmation dialog root is missing.'));
+  return new Promise(function (resolve) {
+    confirmQueue.push({ options: options || {}, resolve: resolve });
+    showConfirm();
+  });
 }
 
 FMX.ui = {
   makePoster: makePoster, coverOf: coverOf, artBg: artBg, layeredBg: layeredBg,
   posterFallback: posterFallback, toast: toast, card: card, cardGrid: cardGrid,
   skelCard: skelCard, skelRow: skelRow, emptyBox: emptyBox,
-  heroHTML: heroHTML, mountHero: mountHero, openModal: openModal, closeModal: closeModal
+  heroHTML: heroHTML, mountHero: mountHero, openModal: openModal, closeModal: closeModal,
+  confirm: confirm
 };
 window.FMX.posterFallback = posterFallback;
 
