@@ -1,6 +1,6 @@
 {
-  "versionCode": 21,
-  "versionName": "1.9.2",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/v1.9.2/FilmX.apk",
-  "releaseNotes": "- Fullscreen playback now requests landscape orientation.\n- Update prompts are optional and show release notes.\n- APK downloads open in the browser; FilmX no longer requests permission to install packages.\n- This release uses a new signing key. Existing installations must be uninstalled before installing it; local app data may be lost."
+  "versionCode": 22,
+  "versionName": "1.9.3",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/v1.9.3/FilmX.apk",
+  "releaseNotes": "- Settings now includes local viewing history, session counts, and clear-data controls.\n- Continue Watching now resolves recently opened titles and displays available activity details.\n- Updated About and feedback experience.\n- Users on versions older than 1.9.2 must uninstall the old app before installing this release; local data may be lost."
 }
