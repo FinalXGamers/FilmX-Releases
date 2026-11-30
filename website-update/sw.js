@@ -1,4 +1,4 @@
-const VERSION = 'fmx-v24';
+const VERSION = 'fmx-v27';
 
 const CORE = [
   './', 'index.html', 'css/style.css',

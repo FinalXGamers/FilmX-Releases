@@ -19,7 +19,7 @@ function ctxId(a) {
 }
 
 pages.home = function (main) {
-  var continueIds = FMX.progress.watching().slice(0, 8).map(function (p) { return p.id; });
+  var continueIds = FMX.recent.continuing().slice(0, 8).map(function (p) { return p.id; });
   var recentIds = FMX.recent.all().slice(0, 8).map(function (r) { return r.id; });
   var unmountHero = null;
 
@@ -317,7 +317,11 @@ pages.watch = function (main, a, q) {
     var ids = { imdb: hasImdb ? d.imdbID : String(d.tmdbID || ''), tmdb: d.tmdbID };
     var showMins = d.Runtime ? parseInt(d.Runtime, 10) || null : null;
 
-    FMX.recent.push({ id: d.imdbID, Title: d.Title, Year: d.Year, Type: d.Type });
+    FMX.recent.push({
+      id: d.imdbID, Title: d.Title, Year: d.Year, Type: d.Type,
+      Poster: d.Poster, imdbRating: d.imdbRating, Runtime: d.Runtime,
+      season: isTV ? season : null, episode: isTV ? episode : null
+    });
 
     var servers = FMX.CONFIG.servers.filter(function (s) { return s.need === 'tmdb' ? !!d.tmdbID : hasImdb; });
     if (!servers.length) servers = FMX.CONFIG.servers;
@@ -415,26 +419,40 @@ pages.watch = function (main, a, q) {
       var req = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
       if (!req) return;
       var p = req.call(wrap);
-      var orientation = FMX.isNativeApp ? 'landscape' : 'portrait';
-      var lock = function () {
+      var updateOrientation = function () {
+        if (FMX.isNativeApp && window.Capacitor && window.Capacitor.Plugins &&
+            window.Capacitor.Plugins.FilmXOrientation) {
+          var plugin = window.Capacitor.Plugins.FilmXOrientation;
+          var action = document.fullscreenElement ? plugin.lockLandscape() : plugin.unlockOrientation();
+          if (action && action.catch) action.catch(function (error) {
+            console.warn('[FilmX] Could not update native screen orientation:', error);
+          });
+          return;
+        }
         try {
-          if (screen.orientation && screen.orientation.lock) {
-            screen.orientation.lock(orientation).catch(function () {});
+          if (screen.orientation) {
+            if (document.fullscreenElement && screen.orientation.lock) {
+              screen.orientation.lock('portrait').catch(function () {});
+            } else if (!document.fullscreenElement && screen.orientation.unlock) {
+              screen.orientation.unlock();
+            }
           }
         } catch (e) {}
       };
-      if (p && p.then) p.then(lock).catch(lock); else lock();
+      if (p && p.then) p.then(updateOrientation).catch(updateOrientation); else updateOrientation();
     }
     document.getElementById('fsBtn').onclick = goFull;
     wrap.addEventListener('dblclick', goFull);
-    var unlockOrientation = function () {
-      if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock) {
-        screen.orientation.unlock();
-      }
+    var syncFullscreenOrientation = function () {
+      if (!FMX.isNativeApp || !window.Capacitor || !window.Capacitor.Plugins ||
+          !window.Capacitor.Plugins.FilmXOrientation) return;
+      var plugin = window.Capacitor.Plugins.FilmXOrientation;
+      var action = document.fullscreenElement ? plugin.lockLandscape() : plugin.unlockOrientation();
+      if (action && action.catch) action.catch(function (error) {
+        console.warn('[FilmX] Could not update native screen orientation:', error);
+      });
     };
-    document.addEventListener('fullscreenchange', unlockOrientation);
-
-    try { FMX.progress.set(d.imdbID, { season: season, episode: episode, pos: 0, pct: 0 }); } catch (e) {}
+    document.addEventListener('fullscreenchange', syncFullscreenOrientation);
 
     if (isTV) {
       var panel = document.getElementById('epPanel');
@@ -474,8 +492,15 @@ pages.watch = function (main, a, q) {
 
     return function () {
       clearTimeout(loadTimer);
-      document.removeEventListener('fullscreenchange', unlockOrientation);
-      if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+      document.removeEventListener('fullscreenchange', syncFullscreenOrientation);
+      if (FMX.isNativeApp && window.Capacitor && window.Capacitor.Plugins &&
+          window.Capacitor.Plugins.FilmXOrientation) {
+        window.Capacitor.Plugins.FilmXOrientation.unlockOrientation().catch(function (error) {
+          console.warn('[FilmX] Could not restore native screen orientation:', error);
+        });
+      } else if (screen.orientation && screen.orientation.unlock) {
+        screen.orientation.unlock();
+      }
     };
   });
 };
@@ -496,15 +521,53 @@ pages.watchlist = function (main) {
 };
 
 pages.continueWatching = function (main) {
-  var w = FMX.progress.watching();
+  var w = FMX.recent.continuing();
   if (!w.length) {
-    main.innerHTML = '<div class="wrap">' + U().emptyBox('Nothing in progress', 'Open a title and press play.') + '</div>';
+    main.innerHTML = '<div class="wrap">' + U().emptyBox('Nothing to continue', 'Open a title to add it here. Playback position is available only when the player provides it.') + '</div>';
     return;
   }
   main.innerHTML = '<div class="wrap"><h1>Continue watching</h1>' +
-    '<div class="grid" style="margin-top:14px">' + w.map(U().card).join('') + '</div></div>';
+    '<p class="sec__sub">Recently opened titles appear here. External players may not report exact playback progress.</p>' +
+    '<div id="continueGrid" style="margin-top:14px"><div class="spinner"></div></div></div>';
+
+  FMX.getMany(w.map(function (item) { return item.id; })).then(function (titles) {
+    if (location.hash.split('?')[0] !== '#/continue') return;
+    var grid = document.getElementById('continueGrid');
+    if (!grid) return;
+    grid.innerHTML = '<div class="continue-grid">' + w.map(function (item, index) {
+      var title = titles[index] || {};
+      var card = Object.assign({}, title, item, { id: item.id, imdbID: title.imdbID || item.id });
+      return '<div class="continue-entry">' + U().card(card) +
+        '<p class="continue-entry__meta">' + esc(activityMeta(item)) + '</p></div>';
+    }).join('') + '</div>';
+  }).catch(function (error) {
+    console.warn('[FilmX] Could not load Continue Watching titles:', error);
+    var grid = document.getElementById('continueGrid');
+    if (!grid) return;
+    grid.innerHTML = '<div class="continue-grid">' + w.map(function (item) {
+      return '<div class="continue-entry">' + U().card(item) +
+        '<p class="continue-entry__meta">' + esc(activityMeta(item)) + '</p></div>';
+    }).join('') + '</div>';
+  });
 };
 pages.continue = pages.continueWatching;
+
+function activityMeta(item) {
+  var parts = [];
+  var plays = Number(item.plays) || 1;
+  parts.push('Opened ' + plays + (plays === 1 ? ' time' : ' times'));
+  if (item.at) parts.push('Last opened ' + new Date(+item.at).toLocaleString());
+  if (item.Type === 'series' && item.season && item.episode) {
+    parts.push('Season ' + item.season + ', episode ' + item.episode);
+  }
+  var progress = FMX.progress.get(item.id);
+  if (progress && Number(progress.pct) > 0) {
+    parts.push(Math.round(progress.pct) + '% recorded');
+  } else {
+    parts.push('Playback position not reported');
+  }
+  return parts.join(' · ');
+}
 
 pages.search = function (main, a) {
   var q0 = typeof a === 'string' ? a : (a && (a.q || (a.query && a.query.q))) || '';
@@ -541,16 +604,59 @@ pages.search = function (main, a) {
 };
 
 pages.about = function (main) {
-  main.innerHTML = '<div class="wrap"><h1>About FilmX</h1>' +
-    '<p class="dtl__plot">A fast, free way to find something to watch. No account, no tracking.</p>' +
-    '<div class="panel" style="margin-top:18px"><div class="panel__hd"><h3>Preferences</h3></div><div class="panel__bd">' +
-    '<div class="switch"><span>Dark theme</span><input type="checkbox" id="pTheme"></div>' +
-    '<div class="switch"><span>Remember playback position</span><input type="checkbox" id="pRemember"></div>' +
-    '<button class="btn btn--danger" id="wipe" style="margin-top:16px">Clear all data</button></div></div>' +
-    '<div class="panel" style="margin-top:16px"><div class="panel__hd"><h3>Questions</h3></div><div class="panel__bd">' +
-    faq('Do I need an account?', 'No. Everything is stored in your browser.') +
-    faq('Where does data come from?', 'Metadata, posters and ratings come from TMDB.') +
-    faq('Is it free?', 'Yes.') + '</div></div></div>';
+  main.innerHTML = '<div class="wrap about-page"><header class="about-hero">' +
+    '<span class="settings-eyebrow">ABOUT FILMX</span><h1>Entertainment discovery, thoughtfully organized.</h1>' +
+    '<p>FilmX is an independent movie and television discovery application developed by FinalXGamers.</p></header>' +
+    '<div class="settings-grid">' +
+      '<section class="panel"><div class="panel__hd"><h2>Service overview</h2></div><div class="panel__bd">' +
+        '<p>FilmX helps users explore films and television series, review title information, maintain a personal watchlist, and open available playback providers.</p>' +
+        '<p>Catalog details, ratings, and artwork are supplied by public movie and television databases. Video playback is provided through external player services and is subject to their availability and terms.</p>' +
+      '</div></section>' +
+      '<section class="panel"><div class="panel__hd"><h2>Data and privacy</h2></div><div class="panel__bd">' +
+        '<p>No account is required. Preferences, watchlist entries, and viewing activity are stored locally on the device and are not synchronized between devices.</p>' +
+        '<p>Because playback occurs in external players, exact viewing duration or playback position may not be available to FilmX. Viewing history records the titles opened and the time of each session.</p>' +
+        '<p>When you submit feedback, your message and reply email are delivered to the FilmX support team for review.</p>' +
+        '<a class="btn btn--secondary" href="#/settings">Open Settings</a>' +
+      '</div></section>' +
+      '<section class="panel"><div class="panel__hd"><h2>Platforms and support</h2></div><div class="panel__bd">' +
+        '<p>FilmX is available through the website and supported mobile and desktop applications. Availability varies by device and release.</p>' +
+        '<p>For questions, reports, or suggestions, use the Feedback page. The current application version is ' + esc(FMX.CONFIG.version || '—') + '.</p>' +
+        '<a class="btn btn--secondary" href="#/suggest">Contact FilmX Support</a>' +
+      '</div></section>' +
+    '</div></div>';
+};
+
+pages.settings = function (main) {
+  var history = FMX.recent.history();
+  var totalSessions = history.reduce(function (sum, item) { return sum + (Number(item.plays) || 1); }, 0);
+  var historyHTML = history.length ? history.map(function (item) {
+    var type = item.Type === 'series' ? 'TV series' : 'Movie';
+    return '<article class="settings-history__item"><div class="settings-history__icon" aria-hidden="true">' +
+      icon('play', 16) + '</div><div class="settings-history__body">' +
+      '<h3>' + esc(item.Title || 'Untitled') + '</h3><p>' + esc(type + (item.Year ? ' · ' + item.Year : '')) + '</p>' +
+      '<p>' + esc(activityMeta(item)) + '</p></div>' +
+      (item.id ? '<a class="btn btn--sm btn--ghost" href="#/title/' + esc(item.id) + '">Details</a>' : '') + '</article>';
+  }).join('') : U().emptyBox('No viewing activity yet', 'Titles you open will appear here with their session count and most recent access time.');
+
+  main.innerHTML = '<div class="wrap settings-page"><header class="settings-hero">' +
+    '<span class="settings-eyebrow">YOUR EXPERIENCE</span><h1>Settings</h1>' +
+    '<p>Manage your preferences and review local viewing activity.</p></header>' +
+    '<div class="settings-grid">' +
+      '<section class="panel"><div class="panel__hd"><h2>Preferences</h2></div><div class="panel__bd">' +
+        '<label class="switch" for="pTheme"><span>Dark theme</span><input type="checkbox" id="pTheme"></label>' +
+        '<label class="switch" for="pRemember"><span>Use viewing activity in Continue Watching</span><input type="checkbox" id="pRemember"></label>' +
+        '<p class="small muted">Viewing activity is stored on this device. External players may not provide exact playback position.</p>' +
+      '</div></section>' +
+      '<section class="panel settings-history"><div class="panel__hd"><div><h2>Viewing history</h2>' +
+        '<p class="sec__sub">' + FMX.plural(history.length, 'title') + ' · ' + FMX.plural(totalSessions, 'session') + '</p></div>' +
+        '<button class="btn btn--sm btn--ghost" id="clearHistory"' + (history.length ? '' : ' disabled') + '>Clear history</button></div>' +
+        '<div class="panel__bd"><p class="small muted">FilmX records when a player is opened and how often. Exact watch time and completion are shown only when a player reports them.</p>' +
+        '<div class="settings-history__list" id="historyList">' + historyHTML + '</div></div></section>' +
+      '<section class="panel settings-danger"><div class="panel__hd"><h2>Local data</h2></div><div class="panel__bd">' +
+        '<p class="small muted">Remove FilmX preferences, watchlist, viewing history, playback data, and cached title metadata from this device.</p>' +
+        '<button class="btn btn--danger" id="wipe">' + icon('trash', 14) + 'Clear all data</button>' +
+      '</div></section>' +
+    '</div></div>';
 
   var pt = document.getElementById('pTheme');
   pt.checked = FMX.prefs.get('theme') === 'dark';
@@ -560,15 +666,34 @@ pages.about = function (main) {
   pr.checked = !!FMX.prefs.get('rememberProgress');
   pr.onchange = function (e) { FMX.prefs.set('rememberProgress', e.target.checked); };
 
+  var clearHistory = document.getElementById('clearHistory');
+  clearHistory.onclick = function () {
+    U().confirm({
+      title: 'Clear viewing history?',
+      message: 'This will remove viewing activity and saved playback progress from this device. Your watchlist and preferences will remain.',
+      confirmLabel: 'Clear history',
+      danger: true
+    }).then(function (confirmed) {
+      if (!confirmed) return;
+      FMX.recent.clear();
+      FMX.progress.clearAll();
+      U().toast('Viewing history cleared');
+      pages.settings(main);
+    });
+  };
+
   document.getElementById('wipe').onclick = function () {
     U().confirm({
       title: 'Clear all data?',
-      message: 'This will remove your watchlist, playback progress and preferences from this device. This cannot be undone.',
+      message: 'This will remove your watchlist, viewing history, playback data, preferences, and cached title metadata from this device. This cannot be undone.',
       confirmLabel: 'Clear all data',
       danger: true
     }).then(function (confirmed) {
       if (!confirmed) return;
-      FMX.wipeAll();
+      if (!FMX.wipeAll()) {
+        U().toast('FilmX could not clear local data. Check this device’s storage permissions.');
+        return;
+      }
       location.reload();
     });
   };

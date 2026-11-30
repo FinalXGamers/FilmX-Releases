@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>FilmX · Made By FinalXGamers</title>
-<meta name="description" content="FilmX">
+<meta name="description" content="Explore films and television, manage your watchlist, and review viewing activity with FilmX.">
 <meta name="theme-color" content="#080a0f">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261130-confirm-dialog-1">
+<link rel="stylesheet" href="css/style.css?v=20261130-settings-history-1">
 <script>
 (function () {
   var t = 'dark';
@@ -53,6 +53,10 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5a7.5 7.5 0 1 1 17-3z"/><path d="M8 11h8m-8 4h5"/></svg>
     <span>Feedback</span>
   </a>
+  <a href="#/settings" data-tab="/settings" aria-label="Settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8.3 8.3 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8.3 8.3 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7.5 7.5 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8.3 8.3 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8.3 8.3 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7.5 7.5 0 0 1 0 2Z"/></svg>
+    <span>Settings</span>
+  </a>
 </nav>
 
 <aside class="blocker-notice" id="blockerNotice" hidden role="note">
@@ -75,11 +79,13 @@ window.FMX = window.FMX || {};
 FMX.CONFIG = FMX.CONFIG || {};
 FMX.isNativeApp = !!(window.Capacitor &&
   typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+FMX.isAndroidTvApp = /FilmXAndroidTV/.test(navigator.userAgent || '');
 FMX.isDesktopApp = !!window.FMX_DESKTOP || /FilmXDesktop\/\d+\.\d+\.\d+/.test(navigator.userAgent || '');
 FMX.isInstalledPWA = navigator.standalone === true ||
   (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches);
-FMX.isAppSurface = FMX.isNativeApp || FMX.isDesktopApp || FMX.isInstalledPWA;
+FMX.isAppSurface = FMX.isNativeApp || FMX.isAndroidTvApp || FMX.isDesktopApp || FMX.isInstalledPWA;
 document.documentElement.classList.toggle('native-app', FMX.isNativeApp);
+document.documentElement.classList.toggle('tv-app', FMX.isAndroidTvApp);
 FMX.CONFIG.site = FMX.CONFIG.site || 'FilmX';
 FMX.CONFIG.author = FMX.CONFIG.author || 'FinalXGamers';
 FMX.CONFIG.tagline = FMX.CONFIG.tagline || '';

@@ -2,6 +2,8 @@
 
 This repository contains FilmX Android and desktop release assets. The `website-update` folder contains changed website files in their upload paths; copy them to the matching paths on the live FilmX host to publish the website changes. A GitHub commit does not update the InfinityFree-hosted site.
 
+The website feedback relay requires the `FILMX_DISCORD_WEBHOOK_URL` environment variable on the PHP host. Configure a newly rotated Discord webhook there before uploading `website-update/feedback.php`; do not place webhook URLs in browser JavaScript or commit them to this repository. The website staging files include the updated feedback form and server-side Discord embed formatting.
+
 Android updates use `app-update.json` and `app-update-tv.json` in this repository's main branch. Publish each APK release first, then update its metadata to point to that release asset. Newer app versions check for updates on launch and show an optional prompt with release notes; accepting opens the official release in the browser for manual installation.
 
 Android 1.9.2 and TV 1.0.1 use a new private release key. Existing installs signed with the old Android debug key must be uninstalled before installing these versions; uninstalling may erase local app data. The release key and signing configuration are stored outside the repository under `%LOCALAPPDATA%\FilmX-Android`; never commit or share them. Back up the key and its configuration securely so future APKs can update in place.

@@ -57,6 +57,7 @@ function renderHeader() {
       (FMX.isAppSurface ? '' : '<a class="nlink" href="#/downloads">Downloads</a>') +
       '<a class="nlink" href="#/suggest">Feedback</a>' +
       '<a class="nlink" href="#/about">About</a>' +
+      '<a class="nlink" href="#/settings">Settings</a>' +
     '</nav>' +
     '<span class="hdr__spacer"></span>' +
     '<div class="hdr__tools">' +
@@ -100,7 +101,7 @@ function renderFooter() {
       }).join('') +
     '</div>' +
     '<div><h4>More</h4>' +
-      '<a href="#/about">About and settings</a><a href="#/search">Search</a>' +
+      '<a href="#/about">About FilmX</a><a href="#/settings">Settings</a><a href="#/search">Search</a>' +
       (FMX.isAppSurface ? '' : '<a href="#/downloads">Apps and downloads</a>') +
       '<a href="https://www.omdbapi.com/" target="_blank" rel="noopener">OMDb API</a>' +
       '<a href="https://www.imdb.com/" target="_blank" rel="noopener">IMDb</a>' +
@@ -129,7 +130,8 @@ var ROUTES = [
     return P.downloads(main);
   }],
   ['/search',     function (p) { return P.search(main, p.query); }],
-  ['/about',      function () { return P.about(main); }]
+  ['/about',      function () { return P.about(main); }],
+  ['/settings',   function () { return P.settings(main); }]
 ];
 
 function parseHash() {
@@ -170,7 +172,8 @@ function titleFor(path) {
     '/watchlist': 'Watchlist \u2014 ' + FMX.CONFIG.site,
     '/continue': 'Continue watching \u2014 ' + FMX.CONFIG.site,
     '/downloads': 'Apps and downloads \u2014 ' + FMX.CONFIG.site,
-    '/about': 'About \u2014 ' + FMX.CONFIG.site
+    '/about': 'About \u2014 ' + FMX.CONFIG.site,
+    '/settings': 'Settings \u2014 ' + FMX.CONFIG.site
   };
   return map[path] || (FMX.CONFIG.site + ' \u2014 ' + FMX.CONFIG.tagline);
 }
@@ -368,6 +371,7 @@ function startNativeUpdateCheck(updater) {
     document.body.style.overflow = 'hidden';
     overlay.querySelector('.fmx-update-later').focus();
   }
+
   updater.checkForUpdate().then(function (update) {
     if (update && update.available) showOptionalUpdate(update);
   }).catch(function (error) {

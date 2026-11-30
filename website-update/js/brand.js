@@ -59,7 +59,8 @@ window.FMX = window.FMX || {};
   var LINKS = [
     ['#/', 'Home'], ['#/movies', 'Movies'], ['#/tv', 'TV shows'],
     ['#/genre/action', 'Genres'], ['#/watchlist', 'Watchlist'],
-    ['#/continue', 'Continue'], ['#/suggest', 'Feedback'], ['#/about', 'About']
+    ['#/continue', 'Continue'], ['#/suggest', 'Feedback'], ['#/about', 'About'],
+    ['#/settings', 'Settings']
   ];
 
   function buildDrawer() {
