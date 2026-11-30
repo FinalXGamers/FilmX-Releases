@@ -1,0 +1,4 @@
+<?php
+return array(
+  'discordWebhookUrl' => 'REPLACE_WITH_YOUR_NEW_DISCORD_WEBHOOK'
+);

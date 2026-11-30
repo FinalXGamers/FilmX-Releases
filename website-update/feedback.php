@@ -34,7 +34,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
   respond(405, array('error' => 'Method not allowed.'));
 }
 
-$webhook = trim((string)getenv('FILMX_DISCORD_WEBHOOK_URL'));
+$configPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'filmx-feedback-config.php';
+if (!is_file($configPath) || !is_readable($configPath)) {
+  respond(503, array('error' => 'Feedback delivery is not configured.'));
+}
+$feedbackConfig = require $configPath;
+$webhook = is_array($feedbackConfig) && isset($feedbackConfig['discordWebhookUrl'])
+  ? trim((string)$feedbackConfig['discordWebhookUrl'])
+  : '';
 $webhookInfo = $webhook ? parse_url($webhook) : false;
 if (!$webhookInfo || !isset($webhookInfo['scheme'], $webhookInfo['host'], $webhookInfo['path']) ||
     $webhookInfo['scheme'] !== 'https' || $webhookInfo['host'] !== 'discord.com' ||
