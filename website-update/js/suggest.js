@@ -136,13 +136,18 @@ window.FMX = window.FMX || {};
     try {
       res = await fetch(ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: JSON.stringify(data)
       });
     } catch (error) {
-      throw new Error('Could not reach FilmX support. Your message is still here; please try again later.');
+      throw new Error('Could not reach FilmX support. Your message is still here.');
     }
-    if (res.ok) return true;
+    var contentType = res.headers.get('Content-Type') || '';
+    if (!/application\/json/i.test(contentType)) {
+      throw new Error('FilmX support returned an unexpected response. Your message is still here.');
+    }
+    var result = await res.json();
+    if (res.ok && result && result.ok === true) return true;
     if (res.status === 429) throw new Error('A recent message was already sent. Please wait before trying again.');
     if (res.status === 503) throw new Error('Feedback delivery is temporarily unavailable. Please try again later.');
     throw new Error('FilmX could not submit your message (' + res.status + '). Please try again later.');
@@ -184,7 +189,14 @@ window.FMX = window.FMX || {};
       send.innerHTML = FMX.icon('check', 16) + '<span>Sent</span>';
       setTimeout(render, 1400);
     } catch (e) {
-      say(msg, 'err', e.message + ' Your text is still here, press Send to retry.');
+      say(msg, 'err', e.message + ' Press Send to retry.');
+      if (FMX.isNativeApp) {
+        var fallback = document.createElement('a');
+        fallback.className = 'sg__fallback';
+        fallback.href = 'https://filmx.is-best.net/#/suggest';
+        fallback.textContent = 'Open the FilmX website to send feedback (copy your message first).';
+        msg.appendChild(fallback);
+      }
       send.disabled = false;
       send.textContent = label;
     }
