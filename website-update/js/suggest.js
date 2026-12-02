@@ -1,4 +1,4 @@
-/* Feedback form posts to the server-side Discord relay. */
+/* Feedback form posts to the FilmX server-side feedback inbox. */
 window.FMX = window.FMX || {};
 (function (FMX) {
   'use strict';
@@ -85,7 +85,7 @@ window.FMX = window.FMX || {};
         '<aside class="sg__aside"><section class="sg__support-card">' +
           '<div class="sg__support-icon">' + FMX.icon('shield', 21) + '</div>' +
           '<h2>Your message reaches the support team.</h2>' +
-          '<p>Your feedback and reply email are delivered securely to the FilmX support team for review. A team member may contact you if further details are needed.</p>' +
+          '<p>Your feedback and reply email are saved securely for the FilmX support team to review. A team member may contact you if further details are needed.</p>' +
         '</section><section class="sg__support-card sg__support-card--quiet">' +
           '<h3>What happens next?</h3><ol><li>We receive your feedback.</li>' +
             '<li>We review the details and investigate where appropriate.</li><li>If additional information is required, a team member may follow up by email.</li></ol>' +
@@ -163,7 +163,7 @@ window.FMX = window.FMX || {};
   }
 
   async function post(data) {
-    if (!ENDPOINT) throw new Error('Feedback delivery is not configured. Please try again later.');
+    if (!ENDPOINT) throw new Error('The feedback service is not configured. Please try again later.');
     var res;
     try {
       res = await fetch(ENDPOINT, {
@@ -188,8 +188,8 @@ window.FMX = window.FMX || {};
     }
     if (res.ok && result && result.ok === true) return true;
     if (res.status === 429) throw new Error('A recent message was already sent. Please wait before trying again.');
-    if (res.status === 503) throw new Error('Feedback delivery is temporarily unavailable. Please try again later.');
     if (result && typeof result.error === 'string') throw new Error(result.error);
+    if (res.status === 503) throw new Error('Feedback storage is temporarily unavailable. Please try again later.');
     throw new Error('FilmX could not submit your message (' + res.status + '). Please try again later.');
   }
 

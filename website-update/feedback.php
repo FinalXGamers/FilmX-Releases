@@ -9,13 +9,21 @@ function respond($status, $payload) {
   exit;
 }
 
+function releaseRateLock($rateFile) {
+  if (is_resource($rateFile)) {
+    flock($rateFile, LOCK_UN);
+    fclose($rateFile);
+  }
+}
+
 $origin = isset($_SERVER['HTTP_ORIGIN']) ? $_SERVER['HTTP_ORIGIN'] : '';
 $userAgent = isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '';
 $allowedOrigins = array(
   'https://filmx.is-best.net',
   'https://www.filmx.is-best.net',
   'https://localhost',
-  'capacitor://localhost'
+  'capacitor://localhost',
+  'filmx://app'
 );
 $isLocalOrigin = $origin && preg_match('/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/', $origin);
 $isDesktopFileOrigin = $origin === 'null' &&
@@ -35,25 +43,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
   respond(405, array('error' => 'Method not allowed.'));
-}
-
-$webhook = getenv('FILMX_FEEDBACK_WEBHOOK_URL');
-$webhook = $webhook === false ? '' : trim($webhook);
-if ($webhook === '') {
-  $configPath = __DIR__ . DIRECTORY_SEPARATOR . 'filmx-feedback-config.php';
-  if (is_file($configPath) && is_readable($configPath)) {
-    define('FILMX_FEEDBACK_CONFIG_ACCESS', true);
-    $feedbackConfig = require $configPath;
-    $webhook = is_array($feedbackConfig) && isset($feedbackConfig['discordWebhookUrl'])
-      ? trim((string)$feedbackConfig['discordWebhookUrl'])
-      : '';
-  }
-}
-$webhookInfo = $webhook ? parse_url($webhook) : false;
-if (!$webhookInfo || !isset($webhookInfo['scheme'], $webhookInfo['host'], $webhookInfo['path']) ||
-    $webhookInfo['scheme'] !== 'https' || $webhookInfo['host'] !== 'discord.com' ||
-    !preg_match('#^/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$#', $webhookInfo['path'])) {
-  respond(503, array('error' => 'Feedback delivery is not configured.'));
 }
 
 $raw = file_get_contents('php://input');
@@ -84,111 +73,92 @@ if ($type === 'Review' && !in_array($rating, array('1', '2', '3', '4', '5'), tru
   respond(400, array('error' => 'Please select a valid review rating.'));
 }
 
+$configPath = __DIR__ . DIRECTORY_SEPARATOR . 'filmx-feedback-config.php';
+if (!is_file($configPath) || !is_readable($configPath)) {
+  respond(503, array('error' => 'Feedback storage is not configured.'));
+}
+define('FILMX_FEEDBACK_CONFIG_ACCESS', true);
+$feedbackConfig = require $configPath;
+if (!is_array($feedbackConfig) || !array_key_exists('mysqlPassword', $feedbackConfig)) {
+  respond(503, array('error' => 'Feedback storage is not configured.'));
+}
+$databaseHost = isset($feedbackConfig['mysqlHost']) ? trim((string)$feedbackConfig['mysqlHost']) : '';
+$databaseName = isset($feedbackConfig['mysqlDatabase']) ? trim((string)$feedbackConfig['mysqlDatabase']) : '';
+$databaseUser = isset($feedbackConfig['mysqlUsername']) ? trim((string)$feedbackConfig['mysqlUsername']) : '';
+$databasePassword = (string)$feedbackConfig['mysqlPassword'];
+if ($databaseHost === '' || $databaseName === '' || $databaseUser === '') {
+  respond(503, array('error' => 'Feedback storage is not configured.'));
+}
+
 $ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : 'unknown';
 $ratePath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'fmx_feedback_' . hash('sha256', $ip) . '.rate';
 $rateFile = @fopen($ratePath, 'c+');
 if (!$rateFile || !flock($rateFile, LOCK_EX)) {
   if ($rateFile) fclose($rateFile);
-  respond(503, array('error' => 'Feedback delivery is temporarily unavailable.'));
+  respond(503, array('error' => 'Feedback service is temporarily unavailable.'));
 }
 $lastSent = (int)trim(stream_get_contents($rateFile));
 if ($lastSent && time() - $lastSent < 30) {
-  flock($rateFile, LOCK_UN);
-  fclose($rateFile);
+  releaseRateLock($rateFile);
   respond(429, array('error' => 'Please wait before sending another message.'));
 }
-$descriptions = array(
-  'Review' => 'A user has submitted a FilmX review.',
-  'Bug report' => 'A user has submitted a technical issue for review.',
-  'Suggestion' => 'A user has submitted a product suggestion.'
-);
-$colors = array('Review' => 0x7c5cff, 'Bug report' => 0xf16d83, 'Suggestion' => 0x22b8a7);
-$fields = array(
-  array('name' => 'Submitted by', 'value' => $name !== '' ? $name : 'Not provided', 'inline' => true),
-  array('name' => 'Reply email', 'value' => $email, 'inline' => true)
-);
-if ($type === 'Review') {
-  $fields[] = array('name' => 'Rating', 'value' => $rating . ' / 5', 'inline' => true);
-}
-if ($title !== '') {
-  $fields[] = array('name' => 'Film or show', 'value' => $title, 'inline' => false);
-}
-$fields[] = array('name' => 'Message', 'value' => $message, 'inline' => false);
-$originHost = $origin ? parse_url($origin, PHP_URL_HOST) : 'FilmX app';
-$discordPayload = array(
-  'username' => 'FilmX Support',
-  'allowed_mentions' => array('parse' => array()),
-  'embeds' => array(array(
-    'author' => array(
-      'name' => 'FilmX Support Desk',
-      'icon_url' => 'https://filmx.is-best.net/assets/logo-mark.svg'
-    ),
-    'title' => 'New ' . $type,
-    'description' => $descriptions[$type],
-    'color' => $colors[$type],
-    'fields' => $fields,
-    'footer' => array('text' => 'FilmX Feedback · ' . ($originHost ?: 'FilmX app')),
-    'timestamp' => gmdate('c')
-  ))
-);
-$encoded = json_encode($discordPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-if ($encoded === false) {
-  flock($rateFile, LOCK_UN);
-  fclose($rateFile);
-  respond(500, array('error' => 'The message could not be prepared.'));
-}
 
-$separator = strpos($webhook, '?') === false ? '?' : '&';
-$deliveryUrl = $webhook . $separator . 'wait=true';
-$response = false;
-$status = 0;
-if (function_exists('curl_init')) {
-  $curl = curl_init($deliveryUrl);
-  curl_setopt_array($curl, array(
-    CURLOPT_POST => true,
-    CURLOPT_POSTFIELDS => $encoded,
-    CURLOPT_HTTPHEADER => array('Content-Type: application/json'),
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_TIMEOUT => 12,
-    CURLOPT_FOLLOWLOCATION => false
-  ));
-  $response = curl_exec($curl);
-  $status = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
-  curl_close($curl);
-} elseif (filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)) {
-  $context = stream_context_create(array('http' => array(
-    'method' => 'POST',
-    'header' => "Content-Type: application/json\r\n",
-    'content' => $encoded,
-    'timeout' => 12,
-    'ignore_errors' => true,
-    'follow_location' => 0
-  )));
-  $response = @file_get_contents($deliveryUrl, false, $context);
-  if (isset($http_response_header[0]) &&
-      preg_match('/\s([0-9]{3})\s/', $http_response_header[0], $statusMatch)) {
-    $status = (int)$statusMatch[1];
-  }
-} else {
-  flock($rateFile, LOCK_UN);
-  fclose($rateFile);
-  respond(503, array('error' => 'Feedback delivery is unavailable on this host.'));
+if (!class_exists('mysqli')) {
+  releaseRateLock($rateFile);
+  respond(503, array('error' => 'Feedback storage is unavailable on this host.'));
 }
-
-if ($response === false) {
-  flock($rateFile, LOCK_UN);
-  fclose($rateFile);
-  respond(502, array('error' => 'Could not reach Discord. Check the server-side webhook configuration and outbound HTTPS access.'));
+mysqli_report(MYSQLI_REPORT_OFF);
+$database = new mysqli($databaseHost, $databaseUser, $databasePassword, $databaseName, 3306);
+if ($database->connect_errno) {
+  error_log('FilmX feedback database connection failed: ' . $database->connect_errno);
+  releaseRateLock($rateFile);
+  respond(503, array('error' => 'Feedback storage is temporarily unavailable.'));
 }
-if ($status < 200 || $status >= 300) {
-  flock($rateFile, LOCK_UN);
-  fclose($rateFile);
-  respond(502, array('error' => 'Discord rejected the feedback (HTTP ' . $status . '). Check the server-side webhook configuration.'));
+if (!$database->set_charset('utf8mb4')) {
+  error_log('FilmX feedback database charset setup failed: ' . $database->errno);
+  $database->close();
+  releaseRateLock($rateFile);
+  respond(503, array('error' => 'Feedback storage is temporarily unavailable.'));
 }
+$createTable = "CREATE TABLE IF NOT EXISTS `feedback_submissions` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `type` VARCHAR(20) NOT NULL,
+  `name` VARCHAR(40) NOT NULL DEFAULT '',
+  `email` VARCHAR(254) NOT NULL,
+  `title` VARCHAR(90) NOT NULL DEFAULT '',
+  `rating` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `message` TEXT NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_feedback_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+if (!$database->query($createTable)) {
+  error_log('FilmX feedback table setup failed: ' . $database->errno);
+  $database->close();
+  releaseRateLock($rateFile);
+  respond(503, array('error' => 'Feedback storage is temporarily unavailable.'));
+}
+$statement = $database->prepare('INSERT INTO `feedback_submissions` (`type`, `name`, `email`, `title`, `rating`, `message`) VALUES (?, ?, ?, ?, ?, ?)');
+if (!$statement) {
+  error_log('FilmX feedback insert preparation failed: ' . $database->errno);
+  $database->close();
+  releaseRateLock($rateFile);
+  respond(503, array('error' => 'Feedback storage is temporarily unavailable.'));
+}
+$ratingValue = $type === 'Review' ? (int)$rating : 0;
+if (!$statement->bind_param('ssssis', $type, $name, $email, $title, $ratingValue, $message) ||
+    !$statement->execute()) {
+  error_log('FilmX feedback insert failed: ' . $statement->errno);
+  $statement->close();
+  $database->close();
+  releaseRateLock($rateFile);
+  respond(503, array('error' => 'Feedback storage is temporarily unavailable.'));
+}
+$statement->close();
+$database->close();
 ftruncate($rateFile, 0);
 rewind($rateFile);
 fwrite($rateFile, (string)time());
 fflush($rateFile);
-flock($rateFile, LOCK_UN);
-fclose($rateFile);
+releaseRateLock($rateFile);
 respond(200, array('ok' => true));
