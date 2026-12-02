@@ -6,7 +6,7 @@ on:
       version:
         description: Desktop release version (must match desktop/package.json)
         required: true
-        default: "1.0.5"
+        default: "1.0.6"
 
 permissions:
   contents: write
@@ -18,6 +18,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - platform: Windows
+            runner: windows-latest
+            command: dist:windows
+            asset: FilmX-${{ inputs.version }}-Windows-Setup.exe
           - platform: macOS
             runner: macos-latest
             command: dist:macos
@@ -75,7 +79,7 @@ jobs:
           body: |
             FilmX desktop installers for Windows, macOS, and Linux.
 
-            The app opens the live FilmX website and requires an internet connection.
+            The FilmX interface is bundled with the app. An internet connection is required for catalog data, feedback delivery, and streaming.
           files: release-assets/*
           make_latest: false
           fail_on_unmatched_files: true

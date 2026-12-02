@@ -1,12 +1,13 @@
 {
   "name": "filmx-desktop",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "private": true,
   "author": "FinalXGamers",
   "description": "FilmX desktop app",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
+    "sync-site": "node scripts/sync-site.cjs",
     "dist:windows": "electron-builder --win nsis",
     "dist:macos": "electron-builder --mac dmg",
     "dist:linux": "electron-builder --linux AppImage"
@@ -14,6 +15,11 @@
   "devDependencies": {
     "electron": "45.3.2",
     "electron-builder": "26.18.0"
+  },
+  "overrides": {
+    "minimatch@^9.0.0": "^11.0.1",
+    "minimatch@^10.0.0": "^11.0.1",
+    "tar": "^8.0.2"
   },
   "build": {
     "appId": "com.finalxgamers.filmx.desktop",
@@ -23,13 +29,17 @@
     },
     "files": [
       "main.cjs",
-      "package.json"
+      "package.json",
+      "site/**/*"
     ],
     "win": {
+      "icon": "assets/icon.ico",
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "artifactName": "FilmX-${version}-Windows-Setup.${ext}"
@@ -41,20 +51,26 @@
       "createStartMenuShortcut": true
     },
     "mac": {
+      "icon": "assets/icon.icns",
       "target": [
         {
           "target": "dmg",
-          "arch": ["universal"]
+          "arch": [
+            "universal"
+          ]
         }
       ],
       "category": "public.app-category.entertainment",
       "artifactName": "FilmX-${version}-macOS.${ext}"
     },
     "linux": {
+      "icon": "assets/icon-512.png",
       "target": [
         {
           "target": "AppImage",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "category": "AudioVideo",

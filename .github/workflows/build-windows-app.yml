@@ -1,4 +1,4 @@
-name: Build small FilmX Windows app
+name: Build legacy FilmX WebView Windows app
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ on:
         default: "1.0.5"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -65,27 +65,3 @@ jobs:
           path: desktop/tauri/src-tauri/target/release/bundle/nsis/FilmX-${{ inputs.version }}-Windows-Setup.exe
           if-no-files-found: error
           retention-days: 1
-
-  release:
-    name: Publish Windows installer
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download installer
-        uses: actions/download-artifact@v4
-        with:
-          name: FilmX-Windows
-          path: release-assets
-
-      - name: Publish GitHub release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: desktop-v${{ inputs.version }}
-          name: FilmX desktop ${{ inputs.version }}
-          body: |
-            FilmX for Windows in a small installer with a branded setup wizard.
-
-            Uses the system WebView2 runtime instead of bundling Chromium. Windows 10 and 11 include WebView2; an internet connection is required to use FilmX.
-          files: release-assets/*
-          make_latest: false
-          fail_on_unmatched_files: true

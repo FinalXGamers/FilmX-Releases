@@ -16,6 +16,25 @@ window.FMX = window.FMX || {};
     } catch (e) { return 0; }
   }
 
+  function takeDraft() {
+    var query = location.hash.split('?')[1] || '';
+    var match = query.match(/(?:^|&)draft=([^&]*)/);
+    if (!match) return null;
+    try {
+      var draft = JSON.parse(decodeURIComponent(match[1]));
+      if (!draft || ['Suggestion', 'Review', 'Bug report'].indexOf(draft.type) === -1) return null;
+      history.replaceState(null, document.title, location.pathname + location.search + '#/suggest');
+      return {
+        type: draft.type,
+        name: String(draft.name || '').slice(0, 40),
+        email: String(draft.email || '').slice(0, 254),
+        title: String(draft.title || '').slice(0, 90),
+        rating: String(draft.rating || ''),
+        message: String(draft.message || '').slice(0, 1000)
+      };
+    } catch (e) { return null; }
+  }
+
   function render() {
     var main = document.getElementById('main');
     if (!main) return;
@@ -80,6 +99,7 @@ window.FMX = window.FMX || {};
     var count = document.getElementById('sgCount');
     var send = document.getElementById('sgSend');
     var msg = document.getElementById('sgMsg');
+    var draft = takeDraft();
 
     type.onchange = function () {
       ratingWrap.hidden = type.value !== 'Review';
@@ -87,6 +107,18 @@ window.FMX = window.FMX || {};
     body.oninput = function () { count.textContent = body.value.length; };
     name.oninput = function () { name.classList.remove('bad'); };
     email.oninput = function () { email.classList.remove('bad'); };
+
+    if (draft) {
+      type.value = draft.type;
+      name.value = draft.name;
+      email.value = draft.email;
+      document.getElementById('sgTitle').value = draft.title;
+      document.getElementById('sgRating').value = draft.rating || '5';
+      body.value = draft.message;
+      count.textContent = body.value.length;
+      ratingWrap.hidden = draft.type !== 'Review';
+      say(msg, 'ok', 'Your draft is ready. Review it and press Send to submit.');
+    }
 
     var left = cooldownLeft();
     if (left) {
@@ -172,9 +204,10 @@ window.FMX = window.FMX || {};
     var label = send.textContent;
     send.textContent = 'Sending…';
     say(msg, '', '');
+    var data = payload(name, email);
 
     try {
-      await post(payload(name, email));
+      await post(data);
       try { localStorage.setItem(LS_LAST, String(Date.now())); } catch (e) {}
       say(msg, 'ok', acknowledgement());
       document.getElementById('sgBody').value = '';
@@ -190,11 +223,11 @@ window.FMX = window.FMX || {};
       setTimeout(render, 1400);
     } catch (e) {
       say(msg, 'err', e.message + ' Press Send to retry.');
-      if (FMX.isNativeApp) {
+      if (FMX.isNativeApp || FMX.isAndroidTvApp || FMX.isDesktopApp) {
         var fallback = document.createElement('a');
         fallback.className = 'sg__fallback';
-        fallback.href = 'https://filmx.is-best.net/#/suggest';
-        fallback.textContent = 'Open the FilmX website to send feedback (copy your message first).';
+        fallback.href = 'https://filmx.is-best.net/#/suggest?draft=' + encodeURIComponent(JSON.stringify(data));
+        fallback.textContent = 'Open FilmX on the website with your draft ready.';
         msg.appendChild(fallback);
       }
       send.disabled = false;

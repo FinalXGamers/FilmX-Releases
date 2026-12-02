@@ -1,8 +1,11 @@
 'use strict';
 
 const { app, BrowserWindow, shell } = require('electron');
+const path = require('node:path');
+const { fileURLToPath } = require('node:url');
 
 const FILMX_ORIGIN = 'https://filmx.is-best.net';
+const SITE_ENTRY = path.join(__dirname, 'site', 'index.html');
 
 function openExternal(url) {
   try {
@@ -28,6 +31,17 @@ function isDesktopUpdateUrl(url) {
       new RegExp('^/FinalXGamers/FilmX-Releases/releases/download/desktop-v(\\d+\\.\\d+\\.\\d+)/FilmX-(\\d+\\.\\d+\\.\\d+)-' + asset + '$')
     );
     return parsed.origin === 'https://github.com' && !!match && match[1] === match[2];
+  } catch {
+    return false;
+  }
+}
+
+function isFeedbackFallbackUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.origin === FILMX_ORIGIN &&
+      parsed.pathname === '/' &&
+      parsed.hash.indexOf('#/suggest?draft=') === 0;
   } catch {
     return false;
   }
@@ -65,11 +79,31 @@ function createWindow() {
     window.webContents.getUserAgent() + ' FilmXDesktop/' + app.getVersion() + ' FilmXPlatform/' + process.platform
   );
   window.webContents.on('will-navigate', (event, url) => {
-    if (new URL(url).origin !== FILMX_ORIGIN) {
-      event.preventDefault();
+    try {
+      const target = new URL(url);
+      if (target.protocol === 'file:' &&
+          path.resolve(fileURLToPath(target)) === path.resolve(SITE_ENTRY)) {
+        return;
+      }
+      if (isDesktopUpdateUrl(url)) {
+        event.preventDefault();
+        openExternal(target.href);
+        return;
+      }
+      if (isFeedbackFallbackUrl(url)) {
+        event.preventDefault();
+        openExternal(target.href);
+        return;
+      }
+    } catch (error) {
+      console.error('Blocked invalid navigation:', error);
     }
+    event.preventDefault();
   });
-  window.loadURL(FILMX_ORIGIN);
+  window.loadFile(SITE_ENTRY).catch((error) => {
+    console.error('Could not load the bundled FilmX interface:', error);
+    window.close();
+  });
 }
 
 app.whenReady().then(() => {

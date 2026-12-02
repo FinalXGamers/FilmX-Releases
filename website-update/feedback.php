@@ -34,15 +34,18 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
   respond(405, array('error' => 'Method not allowed.'));
 }
 
-$configPath = __DIR__ . DIRECTORY_SEPARATOR . 'filmx-feedback-config.php';
-if (!is_file($configPath) || !is_readable($configPath)) {
-  respond(503, array('error' => 'Feedback delivery is not configured.'));
+$webhook = 'PASTE_YOUR_DISCORD_WEBHOOK_URL_HERE';
+$webhook = trim($webhook);
+if ($webhook === 'PASTE_YOUR_DISCORD_WEBHOOK_URL_HERE') {
+  $configPath = __DIR__ . DIRECTORY_SEPARATOR . 'filmx-feedback-config.php';
+  if (is_file($configPath) && is_readable($configPath)) {
+    define('FILMX_FEEDBACK_CONFIG_ACCESS', true);
+    $feedbackConfig = require $configPath;
+    $webhook = is_array($feedbackConfig) && isset($feedbackConfig['discordWebhookUrl'])
+      ? trim((string)$feedbackConfig['discordWebhookUrl'])
+      : '';
+  }
 }
-define('FILMX_FEEDBACK_CONFIG_ACCESS', true);
-$feedbackConfig = require $configPath;
-$webhook = is_array($feedbackConfig) && isset($feedbackConfig['discordWebhookUrl'])
-  ? trim((string)$feedbackConfig['discordWebhookUrl'])
-  : '';
 $webhookInfo = $webhook ? parse_url($webhook) : false;
 if (!$webhookInfo || !isset($webhookInfo['scheme'], $webhookInfo['host'], $webhookInfo['path']) ||
     $webhookInfo['scheme'] !== 'https' || $webhookInfo['host'] !== 'discord.com' ||
@@ -91,13 +94,6 @@ if ($lastSent && time() - $lastSent < 30) {
   fclose($rateFile);
   respond(429, array('error' => 'Please wait before sending another message.'));
 }
-ftruncate($rateFile, 0);
-rewind($rateFile);
-fwrite($rateFile, (string)time());
-fflush($rateFile);
-flock($rateFile, LOCK_UN);
-fclose($rateFile);
-
 $descriptions = array(
   'Review' => 'A user has submitted a FilmX review.',
   'Bug report' => 'A user has submitted a technical issue for review.',
@@ -134,24 +130,57 @@ $discordPayload = array(
 );
 $encoded = json_encode($discordPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 if ($encoded === false) {
+  flock($rateFile, LOCK_UN);
+  fclose($rateFile);
   respond(500, array('error' => 'The message could not be prepared.'));
 }
 
 $separator = strpos($webhook, '?') === false ? '?' : '&';
-$curl = curl_init($webhook . $separator . 'wait=true');
-curl_setopt_array($curl, array(
-  CURLOPT_POST => true,
-  CURLOPT_POSTFIELDS => $encoded,
-  CURLOPT_HTTPHEADER => array('Content-Type: application/json'),
-  CURLOPT_RETURNTRANSFER => true,
-  CURLOPT_TIMEOUT => 12,
-  CURLOPT_FOLLOWLOCATION => false
-));
-$response = curl_exec($curl);
-$status = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
-curl_close($curl);
+$deliveryUrl = $webhook . $separator . 'wait=true';
+$response = false;
+$status = 0;
+if (function_exists('curl_init')) {
+  $curl = curl_init($deliveryUrl);
+  curl_setopt_array($curl, array(
+    CURLOPT_POST => true,
+    CURLOPT_POSTFIELDS => $encoded,
+    CURLOPT_HTTPHEADER => array('Content-Type: application/json'),
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_TIMEOUT => 12,
+    CURLOPT_FOLLOWLOCATION => false
+  ));
+  $response = curl_exec($curl);
+  $status = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
+  curl_close($curl);
+} elseif (filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)) {
+  $context = stream_context_create(array('http' => array(
+    'method' => 'POST',
+    'header' => "Content-Type: application/json\r\n",
+    'content' => $encoded,
+    'timeout' => 12,
+    'ignore_errors' => true,
+    'follow_location' => 0
+  )));
+  $response = @file_get_contents($deliveryUrl, false, $context);
+  if (isset($http_response_header[0]) &&
+      preg_match('/\s([0-9]{3})\s/', $http_response_header[0], $statusMatch)) {
+    $status = (int)$statusMatch[1];
+  }
+} else {
+  flock($rateFile, LOCK_UN);
+  fclose($rateFile);
+  respond(503, array('error' => 'Feedback delivery is unavailable on this host.'));
+}
 
 if ($response === false || $status < 200 || $status >= 300) {
+  flock($rateFile, LOCK_UN);
+  fclose($rateFile);
   respond(502, array('error' => 'The feedback service could not accept this message. Please try again later.'));
 }
+ftruncate($rateFile, 0);
+rewind($rateFile);
+fwrite($rateFile, (string)time());
+fflush($rateFile);
+flock($rateFile, LOCK_UN);
+fclose($rateFile);
 respond(200, array('ok' => true));
