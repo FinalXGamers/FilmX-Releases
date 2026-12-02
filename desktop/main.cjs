@@ -54,6 +54,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 640,
     show: false,
+    icon: path.join(__dirname, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon-512.png'),
     autoHideMenuBar: process.platform !== 'darwin',
     backgroundColor: '#080a0f',
     webPreferences: {

@@ -30,7 +30,8 @@
     "files": [
       "main.cjs",
       "package.json",
-      "site/**/*"
+      "site/**/*",
+      "assets/**/*"
     ],
     "win": {
       "icon": "assets/icon.ico",
@@ -47,6 +48,8 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
     },

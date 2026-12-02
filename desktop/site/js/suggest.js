@@ -182,6 +182,7 @@ window.FMX = window.FMX || {};
     if (res.ok && result && result.ok === true) return true;
     if (res.status === 429) throw new Error('A recent message was already sent. Please wait before trying again.');
     if (res.status === 503) throw new Error('Feedback delivery is temporarily unavailable. Please try again later.');
+    if (result && typeof result.error === 'string') throw new Error(result.error);
     throw new Error('FilmX could not submit your message (' + res.status + '). Please try again later.');
   }
 

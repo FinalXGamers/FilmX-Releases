@@ -10,6 +10,7 @@ function respond($status, $payload) {
 }
 
 $origin = isset($_SERVER['HTTP_ORIGIN']) ? $_SERVER['HTTP_ORIGIN'] : '';
+$userAgent = isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '';
 $allowedOrigins = array(
   'https://filmx.is-best.net',
   'https://www.filmx.is-best.net',
@@ -17,8 +18,10 @@ $allowedOrigins = array(
   'capacitor://localhost'
 );
 $isLocalOrigin = $origin && preg_match('/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/', $origin);
+$isDesktopFileOrigin = $origin === 'null' &&
+  preg_match('/(?:^|\s)FilmXDesktop\/\d+\.\d+\.\d+(?:\s|$)/', $userAgent);
 
-if ($origin && !in_array($origin, $allowedOrigins, true) && !$isLocalOrigin) {
+if ($origin && !in_array($origin, $allowedOrigins, true) && !$isLocalOrigin && !$isDesktopFileOrigin) {
   respond(403, array('error' => 'This origin is not allowed.'));
 }
 if ($origin) {

@@ -35,14 +35,7 @@ function renderHeader() {
 
   $('#hdr').innerHTML = '<div class="hdr__in">' +
     '<a class="brand" href="#/">' +
-      '<svg class="brand__mark" viewBox="0 0 44 44" aria-hidden="true">' +
-        '<defs><linearGradient id="bmg" x1="0" y1="0" x2="1" y2="1">' +
-          '<stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#22d3ee"/>' +
-        '</linearGradient></defs>' +
-        '<rect x="1" y="1" width="42" height="42" rx="12.5" fill="url(#bmg)"/>' +
-        '<path d="M15.5 13.4 L32.5 22 L15.5 30.6 Z" fill="#fff"/>' +
-        '<path d="M19.6 19.4 L28.4 22 L19.6 24.6 Z" fill="#080a0f"/>' +
-      '</svg>' +
+      '<img class="brand__mark" src="assets/logo-mark.svg" alt="" aria-hidden="true">' +
       '<span class="brand__txt">' +
         '<span class="brand__name">Film<em>X</em></span>' +
       '</span>' +
