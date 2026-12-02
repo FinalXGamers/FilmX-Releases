@@ -37,9 +37,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
   respond(405, array('error' => 'Method not allowed.'));
 }
 
-$webhook = 'PASTE_YOUR_DISCORD_WEBHOOK_URL_HERE';
-$webhook = trim($webhook);
-if ($webhook === 'PASTE_YOUR_DISCORD_WEBHOOK_URL_HERE') {
+$webhook = getenv('FILMX_FEEDBACK_WEBHOOK_URL');
+$webhook = $webhook === false ? '' : trim($webhook);
+if ($webhook === '') {
   $configPath = __DIR__ . DIRECTORY_SEPARATOR . 'filmx-feedback-config.php';
   if (is_file($configPath) && is_readable($configPath)) {
     define('FILMX_FEEDBACK_CONFIG_ACCESS', true);
