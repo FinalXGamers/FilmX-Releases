@@ -175,10 +175,15 @@ if (function_exists('curl_init')) {
   respond(503, array('error' => 'Feedback delivery is unavailable on this host.'));
 }
 
-if ($response === false || $status < 200 || $status >= 300) {
+if ($response === false) {
   flock($rateFile, LOCK_UN);
   fclose($rateFile);
-  respond(502, array('error' => 'The feedback service could not accept this message. Please try again later.'));
+  respond(502, array('error' => 'Could not reach Discord. Check the server-side webhook configuration and outbound HTTPS access.'));
+}
+if ($status < 200 || $status >= 300) {
+  flock($rateFile, LOCK_UN);
+  fclose($rateFile);
+  respond(502, array('error' => 'Discord rejected the feedback (HTTP ' . $status . '). Check the server-side webhook configuration.'));
 }
 ftruncate($rateFile, 0);
 rewind($rateFile);
