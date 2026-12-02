@@ -174,11 +174,18 @@ window.FMX = window.FMX || {};
     } catch (error) {
       throw new Error('Could not reach FilmX support. Your message is still here.');
     }
-    var contentType = res.headers.get('Content-Type') || '';
-    if (!/application\/json/i.test(contentType)) {
-      throw new Error('FilmX support returned an unexpected response. Your message is still here.');
+    var responseText;
+    try {
+      responseText = await res.text();
+    } catch (error) {
+      throw new Error('Could not confirm delivery to FilmX support. Your message is still here.');
     }
-    var result = await res.json();
+    var result;
+    try {
+      result = JSON.parse(responseText);
+    } catch (error) {
+      throw new Error('FilmX support returned an unreadable response. Delivery could not be confirmed; your message is still here.');
+    }
     if (res.ok && result && result.ok === true) return true;
     if (res.status === 429) throw new Error('A recent message was already sent. Please wait before trying again.');
     if (res.status === 503) throw new Error('Feedback delivery is temporarily unavailable. Please try again later.');
@@ -228,7 +235,9 @@ window.FMX = window.FMX || {};
         var fallback = document.createElement('a');
         fallback.className = 'sg__fallback';
         fallback.href = 'https://filmx.is-best.net/#/suggest?draft=' + encodeURIComponent(JSON.stringify(data));
-        fallback.textContent = 'Open FilmX on the website with your draft ready.';
+        fallback.target = '_blank';
+        fallback.rel = 'noopener noreferrer';
+        fallback.textContent = 'Open FilmX in your browser and retry with your draft.';
         msg.appendChild(fallback);
       }
       send.disabled = false;

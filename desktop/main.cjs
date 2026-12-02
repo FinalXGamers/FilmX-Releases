@@ -73,7 +73,7 @@ function createWindow() {
   });
   window.once('ready-to-show', () => window.show());
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (isDesktopUpdateUrl(url)) openExternal(url);
+    if (isDesktopUpdateUrl(url) || isFeedbackFallbackUrl(url)) openExternal(url);
     return { action: 'deny' };
   });
   window.webContents.setUserAgent(

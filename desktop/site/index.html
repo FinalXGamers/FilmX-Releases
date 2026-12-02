@@ -204,6 +204,7 @@ FMX.CONFIG.servers = FMX.CONFIG.servers || [];
   var FILES = ['js/data.js', 'js/util.js', 'js/store.js', 'js/api.js',
                'js/subs.js', 'js/ui.js', 'js/pages.js', 'js/app.js',
                'js/brand.js', 'js/suggest.js'];
+  var ASSET_VERSION = '20261202-feedback-logo-feedback-v2';
   var box = document.getElementById('diag');
   var lines = [], current = '', failed = [];
 
@@ -229,7 +230,7 @@ FMX.CONFIG.servers = FMX.CONFIG.servers || [];
     if (i >= FILES.length) { verify(); return; }
     current = FILES[i];
     var s = document.createElement('script');
-    s.src = FILES[i];
+    s.src = FILES[i] + '?v=' + ASSET_VERSION;
     s.onerror = function () { failed.push(FILES[i]); log('LOAD FAILED', FILES[i]); next(i + 1); };
     s.onload = function () { next(i + 1); };
     document.body.appendChild(s);

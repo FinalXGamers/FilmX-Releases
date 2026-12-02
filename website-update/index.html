@@ -204,7 +204,7 @@ FMX.CONFIG.servers = FMX.CONFIG.servers || [];
   var FILES = ['js/data.js', 'js/util.js', 'js/store.js', 'js/api.js',
                'js/subs.js', 'js/ui.js', 'js/pages.js', 'js/app.js',
                'js/brand.js', 'js/suggest.js'];
-  var ASSET_VERSION = '20261202-feedback-logo';
+  var ASSET_VERSION = '20261202-feedback-logo-feedback-v2';
   var box = document.getElementById('diag');
   var lines = [], current = '', failed = [];
 
@@ -215,10 +215,12 @@ FMX.CONFIG.servers = FMX.CONFIG.servers || [];
     console.warn('[FilmX] ' + kind + ' in ' + file + ': ' + msg);
     show(kind + ' in ' + file + ': ' + msg);
     var body = JSON.stringify({ kind: kind, msg: msg, file: file, line: line || 0, page: location.href });
-    try {
-      if (navigator.sendBeacon) navigator.sendBeacon('log.php', new Blob([body], { type: 'application/json' }));
-      else fetch('log.php', { method: 'POST', body: body, keepalive: true, headers: { 'Content-Type': 'application/json' } }).catch(function () {});
-    } catch (e) {}
+    if (!FMX.isDesktopApp) {
+      try {
+        if (navigator.sendBeacon) navigator.sendBeacon('log.php', new Blob([body], { type: 'application/json' }));
+        else fetch('log.php', { method: 'POST', body: body, keepalive: true, headers: { 'Content-Type': 'application/json' } }).catch(function () {});
+      } catch (e) {}
+    }
   }
 
   window.addEventListener('error', function (e) { log('ERROR', e.message || 'unknown', e.lineno); });
