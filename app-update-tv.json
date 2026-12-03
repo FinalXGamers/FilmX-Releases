@@ -1,7 +1,7 @@
 {
-  "versionCode": 5,
-  "versionName": "1.0.4",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.4/FilmX-TV.apk",
-  "sha256": "132269956474fe9275e19b3f666b625e1ba1bfd51c722b86a60a1b8aeae1d9aa",
-  "releaseNotes": "- Saves feedback submissions to the FilmX MySQL inbox.\n- Improves feedback error messages and preserves the website fallback."
+  "versionCode": 6,
+  "versionName": "1.0.5",
+  "apkUrl": "https://raw.githubusercontent.com/FinalXGamers/FilmX-Releases/main/downloads/FilmX-TV.apk",
+  "sha256": "82d07d05f8298fcca9ba8c3f19267479feb02eb4d3a650106c3b2ed344fd6809",
+  "releaseNotes": "- Adds optional in-app APK updates.\n- Verifies the APK SHA-256 before opening Android's installer.\n- Android still requires you to approve installation."
 }

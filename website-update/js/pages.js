@@ -102,16 +102,16 @@ pages.downloads = function (main) {
           '<span class="download-card__tag">ANDROID</span></div><h2>FilmX for Android</h2>' +
         '<p>Install the Android app on your phone or tablet.</p>' +
         '<a class="btn btn--pri" href="' + esc(FMX.CONFIG.androidDownload) + '" target="_blank" rel="noopener">' + icon('download', 16) + 'Download APK</a>' +
-        '<span class="download-card__note download-card__note--warning"><strong>Replacing an older install?</strong> Uninstall the previous FilmX app first. This release uses a new signing key, and uninstalling may erase local app data.</span>' +
+        '<span class="download-card__note download-card__note--warning"><strong>Already have FilmX?</strong> Install over your current release. Very old builds signed with the previous debug key must be uninstalled first; uninstalling can erase local app data.</span>' +
         '<span class="download-card__note">Android 7.0 or later · APK installer</span>' +
       '</article>' +
       '<article class="download-card">' +
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">ANDROID TV</span></div><h2>FilmX for Android TV</h2>' +
         '<p>Install the TV edition on Xiaomi TV and other Android TV devices. Navigate with your remote.</p>' +
-        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.4/FilmX-TV.apk" target="_blank" rel="noopener">' +
+        '<a class="btn btn--secondary" href="https://raw.githubusercontent.com/FinalXGamers/FilmX-Releases/main/downloads/FilmX-TV.apk" target="_blank" rel="noopener">' +
           icon('download', 16) + 'Download TV APK</a>' +
-        '<span class="download-card__note download-card__note--warning"><strong>Replacing an older install?</strong> Uninstall the previous FilmX TV app first. This release uses a new signing key, and uninstalling may erase local app data.</span>' +
+        '<span class="download-card__note download-card__note--warning"><strong>Already have FilmX TV?</strong> Install over your current release. Very old builds signed with the previous debug key must be uninstalled first; uninstalling can erase local app data.</span>' +
         '<div class="download-install-steps"><span><b>1</b>Download the APK to a USB drive.</span>' +
           '<span><b>2</b>Open it with File Manager on your TV.</span>' +
           '<span><b>3</b>Allow installs for File Manager if prompted.</span></div>' +

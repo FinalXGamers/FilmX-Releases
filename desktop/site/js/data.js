@@ -6,7 +6,7 @@ FMX.CONFIG = {
   author: 'FinalXGamers',
   tagline: 'Free movie and TV discovery',
   version: '3.0.2',
-  androidDownload: 'https://github.com/FinalXGamers/FilmX-Releases/releases/latest/download/FilmX.apk',
+  androidDownload: 'https://raw.githubusercontent.com/FinalXGamers/FilmX-Releases/main/downloads/FilmX.apk',
   feedbackEndpoint: 'https://filmx.is-best.net/feedback.php',
 
   tmdb: 'https://api.themoviedb.org/3/',
