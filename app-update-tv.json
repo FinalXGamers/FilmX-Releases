@@ -1,7 +1,7 @@
 {
   "versionCode": 6,
   "versionName": "1.0.5",
-  "apkUrl": "https://raw.githubusercontent.com/FinalXGamers/FilmX-Releases/main/downloads/FilmX-TV.apk",
+  "apkUrl": "https://raw.githubusercontent.com/FinalXGamers/FilmX-Releases/tv-v1.0.5/downloads/FilmX-TV.apk",
   "sha256": "82d07d05f8298fcca9ba8c3f19267479feb02eb4d3a650106c3b2ed344fd6809",
   "releaseNotes": "- Adds optional in-app APK updates.\n- Verifies the APK SHA-256 before opening Android's installer.\n- Android still requires you to approve installation."
 }
