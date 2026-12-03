@@ -2,5 +2,6 @@
   "versionCode": 24,
   "versionName": "1.9.5",
   "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/v1.9.5/FilmX.apk",
+  "sha256": "6061acf097e9bebfa48573e773d060c9ca599a95a9f452c7b5e8ac1782a198d2",
   "releaseNotes": "- Saves feedback submissions to the FilmX MySQL inbox.\n- Improves feedback error messages and preserves the website fallback."
 }

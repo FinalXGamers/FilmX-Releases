@@ -6,7 +6,7 @@ on:
       version:
         description: Desktop release version (must match desktop/package.json)
         required: true
-        default: "1.0.7"
+        default: "1.0.8"
 
 permissions:
   contents: write
@@ -21,15 +21,12 @@ jobs:
           - platform: Windows
             runner: windows-latest
             command: dist:windows
-            asset: FilmX-${{ inputs.version }}-Windows-Setup.exe
           - platform: macOS
             runner: macos-latest
             command: dist:macos
-            asset: FilmX-${{ inputs.version }}-macOS.dmg
           - platform: Linux
             runner: ubuntu-latest
             command: dist:linux
-            asset: FilmX-${{ inputs.version }}-Linux.AppImage
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -55,7 +52,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: FilmX-${{ matrix.platform }}
-          path: desktop/dist/${{ matrix.asset }}
+          path: |
+            desktop/dist/FilmX-*
+            desktop/dist/latest*.yml
           if-no-files-found: error
           retention-days: 1
 
@@ -79,7 +78,7 @@ jobs:
           body: |
             FilmX desktop installers for Windows, macOS, and Linux.
 
-            The FilmX interface is bundled with the app. An internet connection is required for catalog data, feedback submissions, and streaming.
+            Desktop updates can be downloaded and installed from inside FilmX. An internet connection is required for catalog data, feedback submissions, streaming, and update checks.
           files: release-assets/*
           make_latest: false
           fail_on_unmatched_files: true

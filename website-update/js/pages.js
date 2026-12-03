@@ -154,7 +154,7 @@ pages.downloads = function (main) {
     '<section class="download-help"><div class="download-help__icon">' + icon('message', 21) + '</div>' +
       '<div><h2>Need help installing?</h2><p>Tell us which device you use and we’ll help.</p></div>' +
       '<a class="btn btn--secondary" href="#/suggest">Contact FilmX support</a></section>' +
-      '<p class="download-card__note" style="text-align:center"><a href="https://github.com/FinalXGamers/FilmX-Releases/releases" target="_blank" rel="noopener">View all FilmX installers and releases on GitHub</a></p>' +
+      '<p class="download-card__note" style="text-align:center"><a href="https://github.com/FinalXGamers/FilmX-Releases/releases" target="_blank" rel="noopener">View previous versions and all releases on GitHub</a></p>' +
     '</div>';
 };
 

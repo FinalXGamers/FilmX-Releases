@@ -251,81 +251,9 @@ function wireWatchlist() {
   });
 }
 
-function compareVersions(a, b) {
-  var left = a.split('.').map(Number);
-  var right = b.split('.').map(Number);
-  for (var i = 0; i < 3; i++) {
-    if (left[i] !== right[i]) return left[i] - right[i];
-  }
-  return 0;
-}
-
-function checkDesktopUpdate() {
-  var userAgent = navigator.userAgent || '';
-  var desktopInfo = window.FMX_DESKTOP;
-  var isElectron = userAgent.indexOf('Electron/') !== -1;
-  if (!isElectron && !desktopInfo) return;
-
-  var appVersion = (desktopInfo && desktopInfo.version) ||
-    (userAgent.match(/FilmXDesktop\/(\d+\.\d+\.\d+)/) || [])[1] || '1.0.0';
-  var platform = (desktopInfo && desktopInfo.platform) ||
-    (userAgent.match(/FilmXPlatform\/(win32|darwin|linux)/) || [])[1];
-  if (!platform) {
-    platform = /Windows NT/.test(userAgent) ? 'win32' :
-      /Macintosh|Mac OS X/.test(userAgent) ? 'darwin' :
-        /Linux/.test(userAgent) ? 'linux' : null;
-  }
-  var assetPattern = platform === 'win32' ? /-Windows-Setup\.exe$/ :
-    platform === 'darwin' ? /-macOS\.dmg$/ :
-      platform === 'linux' ? /-Linux\.AppImage$/ : null;
-  if (!assetPattern) return;
-
-  fetch('https://api.github.com/repos/FinalXGamers/FilmX-Releases/releases?per_page=100', {
-    headers: { Accept: 'application/vnd.github+json' },
-    cache: 'no-store'
-  }).then(function (response) {
-    if (!response.ok) throw new Error('GitHub returned HTTP ' + response.status);
-    return response.json();
-  }).then(function (releases) {
-    var latest = (Array.isArray(releases) ? releases : []).filter(function (release) {
-      return release && !release.draft && !release.prerelease &&
-        /^desktop-v\d+\.\d+\.\d+$/.test(release.tag_name || '') &&
-        (release.assets || []).some(function (item) { return assetPattern.test(item.name || ''); });
-    }).sort(function (a, b) {
-      return compareVersions(b.tag_name.slice('desktop-v'.length), a.tag_name.slice('desktop-v'.length));
-    })[0];
-    if (!latest || compareVersions(latest.tag_name.slice('desktop-v'.length), appVersion) <= 0) return;
-
-    var asset = (latest.assets || []).filter(function (item) { return assetPattern.test(item.name || ''); })[0];
-    if (!asset || !asset.browser_download_url) {
-      console.warn('[FilmX] Desktop update release is missing the installer for ' + platform + '.');
-      return;
-    }
-
-    var version = latest.tag_name.slice('desktop-v'.length);
-    var notes = String(latest.body || '').trim();
-    if (notes.length > 900) notes = notes.slice(0, 897) + '...';
-    return U.confirm({
-      title: 'FilmX ' + version + ' is available',
-      message: 'You have version ' + appVersion + '.\n\nWhat\'s new\n' +
-        (notes || 'Bug fixes and improvements.') + '\n\nDownload this update now?',
-      confirmLabel: 'Download update',
-      icon: 'download'
-    }).then(function (confirmed) {
-      if (!confirmed) return;
-      if (desktopInfo && typeof desktopInfo.openExternal === 'function') {
-        desktopInfo.openExternal(asset.browser_download_url);
-      } else {
-        window.open(asset.browser_download_url, '_blank', 'noopener');
-      }
-    });
-  }).catch(function (err) {
-    console.warn('[FilmX] Desktop update check failed:', err);
-  });
-}
-
 function startNativeUpdateCheck(updater) {
   function showOptionalUpdate(update) {
+    var installsInApp = typeof updater.downloadAndInstall === 'function';
     var overlay = document.createElement('section');
     overlay.className = 'fmx-update-lock';
     overlay.setAttribute('role', 'dialog');
@@ -335,26 +263,56 @@ function startNativeUpdateCheck(updater) {
       '<div class="fmx-update-card"><div class="fmx-update-mark">F</div>' +
       '<p class="fmx-update-eyebrow">OPTIONAL UPDATE</p>' +
       '<h1 id="fmxUpdateTitle">FilmX ' + esc(update.versionName) + '</h1>' +
-      '<p class="fmx-update-copy">An update is available. You can keep using FilmX and install it later.</p>' +
+      '<p class="fmx-update-copy">' +
+      (installsInApp
+        ? 'FilmX downloads the update privately. Android will ask you to confirm the installation.'
+        : 'An update is available. You can keep using FilmX and install it later.') +
+      '</p>' +
       '<h2 class="fmx-update-notes-title">What’s new</h2>' +
       '<div class="fmx-update-notes"></div>' +
       '<p class="fmx-update-details" role="status"></p>' +
       '<div class="fmx-update-actions">' +
       '<button class="btn fmx-update-later" type="button">Later</button>' +
-      '<button class="btn btn--pri fmx-update-download" type="button">Download update</button></div></div>';
+      '<button class="btn btn--pri fmx-update-download" type="button">' +
+      (installsInApp ? 'Install update' : 'Download update') +
+      '</button></div></div>';
     var notes = overlay.querySelector('.fmx-update-notes');
     notes.textContent = String(update.releaseNotes || '').trim() || 'Bug fixes and improvements.';
     var details = overlay.querySelector('.fmx-update-details');
     var downloadButton = overlay.querySelector('.fmx-update-download');
+    var progressListener = null;
     function close() {
       overlay.remove();
       document.body.style.overflow = '';
+      if (progressListener) progressListener.remove().catch(function (error) {
+        console.warn('[FilmX] Could not stop listening for update progress:', error);
+      });
     }
     overlay.querySelector('.fmx-update-later').onclick = close;
+    if (installsInApp && typeof updater.addListener === 'function') {
+      updater.addListener('downloadProgress', function (progress) {
+        if (!overlay.isConnected) return;
+        if (progress && progress.percent >= 0) {
+          details.textContent = 'Downloading update… ' + Math.floor(progress.percent) + '%';
+        } else {
+          details.textContent = 'Downloading update…';
+        }
+      }).then(function (listener) {
+        progressListener = listener;
+        if (!overlay.isConnected) close();
+      }).catch(function (error) {
+        console.warn('[FilmX] Could not listen for update progress:', error);
+      });
+    }
     downloadButton.onclick = function () {
       downloadButton.disabled = true;
-      details.textContent = 'Opening the official FilmX download…';
-      updater.openUpdate({ apkUrl: update.apkUrl }).then(close).catch(function (error) {
+      details.textContent = installsInApp
+        ? 'Downloading update to private FilmX storage…'
+        : 'Opening the official FilmX download…';
+      var install = installsInApp
+        ? updater.downloadAndInstall({ apkUrl: update.apkUrl, sha256: update.sha256 })
+        : updater.openUpdate({ apkUrl: update.apkUrl });
+      install.then(close).catch(function (error) {
         downloadButton.disabled = false;
         details.textContent = error && error.message ?
           error.message : 'Could not open the update download. Try again later.';
@@ -387,8 +345,6 @@ function start() {
   renderHeader();
   renderFooter();
   wireWatchlist();
-
-  window.setTimeout(checkDesktopUpdate, 2500);
 
   if (FMX.isNativeApp && window.Capacitor && window.Capacitor.Plugins &&
       window.Capacitor.Plugins.FilmXUpdater) {

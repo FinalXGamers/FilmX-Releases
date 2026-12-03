@@ -17,7 +17,7 @@ If replacing an earlier FilmX TV installation, uninstall it first. Version 1.0.1
 
 ## Updates
 
-The TV app checks `app-update-tv.json` and downloads TV APKs from `tv-v*` releases. Keep the TV package ID, increasing version code, and signing key the same for future updates.
+The TV app checks `app-update-tv.json` and downloads TV APKs from `tv-v*` releases into FilmX's private cache. Android TV still asks you to confirm installation. Keep the TV package ID, increasing version code, SHA-256 metadata, and signing key the same for future updates.
 
 ## Build from the local project
 

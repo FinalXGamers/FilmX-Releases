@@ -1,6 +1,6 @@
 {
   "name": "filmx-desktop",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "private": true,
   "author": "FinalXGamers",
   "description": "FilmX desktop app",
@@ -8,9 +8,9 @@
   "scripts": {
     "start": "electron .",
     "sync-site": "node scripts/sync-site.cjs",
-    "dist:windows": "electron-builder --win nsis",
-    "dist:macos": "electron-builder --mac dmg",
-    "dist:linux": "electron-builder --linux AppImage"
+    "dist:windows": "electron-builder --win nsis --publish never",
+    "dist:macos": "electron-builder --mac --publish never",
+    "dist:linux": "electron-builder --linux AppImage --publish never"
   },
   "devDependencies": {
     "electron": "45.3.2",
@@ -24,6 +24,12 @@
   "build": {
     "appId": "com.finalxgamers.filmx.desktop",
     "productName": "FilmX",
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/"
+      }
+    ],
     "directories": {
       "output": "dist"
     },
@@ -61,6 +67,12 @@
           "arch": [
             "universal"
           ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
         }
       ],
       "category": "public.app-category.entertainment",
@@ -79,5 +91,8 @@
       "category": "AudioVideo",
       "artifactName": "FilmX-${version}-Linux.${ext}"
     }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }
