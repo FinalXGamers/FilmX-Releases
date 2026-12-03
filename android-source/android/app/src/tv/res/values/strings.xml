@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FilmX TV</string>
+    <string name="title_activity_main">FilmX TV</string>
+    <string name="package_name">com.finalxgamers.filmxtv</string>
+    <string name="custom_url_scheme">com.finalxgamers.filmxtv</string>
+</resources>

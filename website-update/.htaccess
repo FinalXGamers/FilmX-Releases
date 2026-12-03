@@ -1,0 +1,28 @@
+AddType application/manifest+json .webmanifest
+AddType application/json .json
+AddType application/vnd.android.package-archive .apk
+
+<FilesMatch "\.(webmanifest|json)$">
+  Header set Cache-Control "no-cache"
+</FilesMatch>
+
+<FilesMatch "^(sw|error|error\.old)\.(js|log)$">
+  Header set Cache-Control "no-cache"
+</FilesMatch>
+
+<FilesMatch "\.(html|js|css)$">
+  Header set Cache-Control "no-cache, must-revalidate"
+</FilesMatch>
+
+<FilesMatch "\.apk$">
+  Header set Content-Disposition "attachment"
+  Header set Cache-Control "no-cache"
+</FilesMatch>
+
+<FilesMatch "^(error|error\.old)\.log$">
+  Require all denied
+</FilesMatch>
+
+<FilesMatch "^filmx-feedback-config(\.example)?\.php$">
+  Require all denied
+</FilesMatch>

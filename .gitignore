@@ -1,1 +1,15 @@
 website-update/filmx-feedback-config.php
+android-source/node_modules/
+android-source/.tools/
+android-source/android/.gradle/
+android-source/android/build/
+android-source/android/app/build/
+android-source/android/local.properties
+android-source/android/captures/
+android-source/android/.idea/
+android-source/android/app/src/main/assets/public/
+android-source/**/signing.properties
+android-source/**/google-services.json
+android-source/**/*.p12
+android-source/**/*.jks
+android-source/**/*.keystore

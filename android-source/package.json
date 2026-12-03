@@ -1,0 +1,23 @@
+{
+  "name": "filmx-android",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "web:sync": "node scripts/sync-web.cjs",
+    "android:add": "cap add android",
+    "android:sync": "npm run web:sync && cap sync android",
+    "android:open": "cap open android",
+    "apk:debug": "node scripts/build-apk.cjs",
+    "apk:stage": "node scripts/stage-apk.cjs",
+    "apk:release": "node scripts/build-apk.cjs --release && node scripts/stage-apk.cjs --release",
+    "tv:debug": "node scripts/build-apk.cjs --tv && node scripts/stage-apk.cjs --tv",
+    "tv:release": "node scripts/build-apk.cjs --tv --release && node scripts/stage-apk.cjs --tv --release"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.6.2"
+  },
+  "devDependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/cli": "8.6.2"
+  }
+}
