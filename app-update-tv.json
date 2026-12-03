@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.0.3",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.3/FilmX-TV.apk",
-  "releaseNotes": "- Improves light-theme contrast across title details, watchlist actions, and status messages.\n- Improves feedback request handling and provides a website fallback when the host blocks app requests.\n- Users on versions older than 1.0.1 must uninstall the old app before installing this release; local data may be lost."
+  "versionCode": 5,
+  "versionName": "1.0.4",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.4/FilmX-TV.apk",
+  "releaseNotes": "- Saves feedback submissions to the FilmX MySQL inbox.\n- Improves feedback error messages and preserves the website fallback."
 }

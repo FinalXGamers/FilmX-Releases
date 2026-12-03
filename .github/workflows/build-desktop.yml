@@ -6,7 +6,7 @@ on:
       version:
         description: Desktop release version (must match desktop/package.json)
         required: true
-        default: "1.0.6"
+        default: "1.0.7"
 
 permissions:
   contents: write
@@ -79,7 +79,7 @@ jobs:
           body: |
             FilmX desktop installers for Windows, macOS, and Linux.
 
-            The FilmX interface is bundled with the app. An internet connection is required for catalog data, feedback delivery, and streaming.
+            The FilmX interface is bundled with the app. An internet connection is required for catalog data, feedback submissions, and streaming.
           files: release-assets/*
           make_latest: false
           fail_on_unmatched_files: true
