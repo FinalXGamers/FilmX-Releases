@@ -14,7 +14,6 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(FilmXUpdaterPlugin.class);
         registerPlugin(FilmXOrientationPlugin.class);
-        registerPlugin(FilmXBrowserPlugin.class);
         super.onCreate(savedInstanceState);
         if (getBridge() != null) {
             WebSettings settings = getBridge().getWebView().getSettings();

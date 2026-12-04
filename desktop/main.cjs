@@ -5,7 +5,6 @@ const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const { fileURLToPath } = require('node:url');
 
-const FILMX_ORIGIN = 'https://filmx.is-best.net';
 const SITE_ENTRY = path.join(__dirname, 'site', 'index.html');
 let updateWindow = null;
 let updateWindowReady = false;
@@ -36,18 +35,6 @@ function isDesktopUpdateUrl(url) {
       new RegExp('^/FinalXGamers/FilmX-Releases/releases/download/desktop-v(\\d+\\.\\d+\\.\\d+)/FilmX-(\\d+\\.\\d+\\.\\d+)-' + asset + '$')
     );
     return parsed.origin === 'https://github.com' && !!match && match[1] === match[2];
-  } catch {
-    return false;
-  }
-}
-
-function isFeedbackPageUrl(url) {
-  try {
-    const parsed = new URL(url);
-    return parsed.origin === FILMX_ORIGIN &&
-      parsed.pathname === '/' &&
-      parsed.search === '' &&
-      parsed.hash === '#/suggest';
   } catch {
     return false;
   }
@@ -264,7 +251,7 @@ function createWindow() {
   });
   window.once('ready-to-show', () => window.show());
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (isDesktopUpdateUrl(url) || isFeedbackPageUrl(url)) openExternal(url);
+    if (isDesktopUpdateUrl(url)) openExternal(url);
     return { action: 'deny' };
   });
   window.webContents.setUserAgent(
@@ -278,11 +265,6 @@ function createWindow() {
         return;
       }
       if (isDesktopUpdateUrl(url)) {
-        event.preventDefault();
-        openExternal(target.href);
-        return;
-      }
-      if (isFeedbackPageUrl(url)) {
         event.preventDefault();
         openExternal(target.href);
         return;

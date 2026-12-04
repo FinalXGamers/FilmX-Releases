@@ -6,7 +6,6 @@ window.FMX = window.FMX || {};
   var ENDPOINT = FMX.CONFIG.feedbackEndpoint;
   var COOLDOWN = 30 * 1000;
   var LS_LAST = 'fmx:lastSuggest';
-  var FEEDBACK_URL = 'https://filmx.is-best.net/#/suggest';
   var timer = null;
 
   function cooldownLeft() {
@@ -21,11 +20,6 @@ window.FMX = window.FMX || {};
     var main = document.getElementById('main');
     if (!main) return;
     if (timer) { clearInterval(timer); timer = null; }
-
-    if (FMX.isNativeApp || FMX.isAndroidTvApp || FMX.isDesktopApp) {
-      renderAppFeedback(main);
-      return;
-    }
 
     main.innerHTML =
       '<div class="wrap"><div class="sg">' +
@@ -113,47 +107,6 @@ window.FMX = window.FMX || {};
       e.preventDefault();
       submit(send, msg, email);
     };
-  }
-
-  function renderAppFeedback(main) {
-    main.innerHTML =
-      '<div class="wrap"><div class="sg">' +
-        '<header class="sg__hero"><div class="sg__hero-icon">' + FMX.icon('message', 24) + '</div>' +
-          '<div><span class="sg__eyebrow">FILMX SUPPORT</span>' +
-            '<h1>We’re listening.</h1>' +
-            '<p>Open the FilmX website to send feedback to the support team.</p></div></header>' +
-        '<section class="sg__support-card sg__app-feedback">' +
-          '<div class="sg__support-icon">' + FMX.icon('shield', 21) + '</div>' +
-          '<h2>Send feedback on the FilmX website</h2>' +
-          '<p>The website feedback page works best for sending your message.</p>' +
-          '<a class="btn btn--pri" id="sgOpenFeedback" href="' + FEEDBACK_URL +
-            '" target="_blank" rel="noopener noreferrer">' +
-            FMX.icon('external', 16) + 'Open feedback page</a>' +
-          '<p class="sg__app-feedback-status" id="sgFeedbackStatus" role="status" aria-live="polite"></p>' +
-        '</section></div></div>';
-
-    var link = document.getElementById('sgOpenFeedback');
-    var status = document.getElementById('sgFeedbackStatus');
-    if (!FMX.isNativeApp && !FMX.isAndroidTvApp) return;
-
-    link.addEventListener('click', function (event) {
-      var plugins = window.Capacitor && window.Capacitor.Plugins;
-      var browser = plugins && plugins.FilmXBrowser;
-      if (!browser || typeof browser.openFeedback !== 'function') {
-        event.preventDefault();
-        status.textContent = 'Please update FilmX to open the feedback page.';
-        return;
-      }
-
-      event.preventDefault();
-      status.textContent = 'Opening the FilmX feedback page…';
-      browser.openFeedback({ url: FEEDBACK_URL }).then(function () {
-        status.textContent = 'Feedback page opened in your browser.';
-      }).catch(function (error) {
-        console.error('FilmX could not open the feedback page:', error);
-        status.textContent = 'Could not open a browser. Please try again.';
-      });
-    });
   }
 
   function say(msg, kind, text) {
