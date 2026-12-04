@@ -1,0 +1,45 @@
+name: Publish FilmX Android APKs
+
+on:
+  push:
+    tags:
+      - "v*"
+      - "tv-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  publish-phone:
+    if: startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release assets
+        uses: actions/checkout@v4
+
+      - name: Publish phone APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: FilmX Android ${{ github.ref_name }}
+          body: Signed FilmX Android phone APK.
+          files: downloads/FilmX.apk
+          make_latest: false
+          fail_on_unmatched_files: true
+
+  publish-tv:
+    if: startsWith(github.ref_name, 'tv-v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release assets
+        uses: actions/checkout@v4
+
+      - name: Publish Android TV APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: FilmX Android TV ${{ github.ref_name }}
+          body: Signed FilmX Android TV APK.
+          files: downloads/FilmX-TV.apk
+          make_latest: false
+          fail_on_unmatched_files: true

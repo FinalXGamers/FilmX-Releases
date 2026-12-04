@@ -1,7 +1,7 @@
 {
-  "versionCode": 26,
-  "versionName": "1.9.7",
-  "apkUrl": "https://raw.githubusercontent.com/FinalXGamers/FilmX-Releases/v1.9.7/downloads/FilmX.apk",
-  "sha256": "ef2aedd43ff99886f18ec2fedb95e6026ed8eec485b0cf605e65f80e6d62fc05",
-  "releaseNotes": "- Fixes the feedback handoff to the browser when app delivery is blocked.\n- Keeps your feedback draft available while you retry."
+  "versionCode": 27,
+  "versionName": "1.9.8",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/v1.9.8/FilmX.apk",
+  "sha256": "3b46dbb2b62c7a7b6980862b898ab1f36da191f8c850798e6e08aa3bf926fc38",
+  "releaseNotes": "- Fixes the Android update download link.\n- Improves feedback handoff to the browser."
 }

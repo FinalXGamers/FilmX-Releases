@@ -1,12 +1,15 @@
 name: Build FilmX desktop apps
 
 on:
+  push:
+    tags:
+      - "desktop-v*"
   workflow_dispatch:
     inputs:
       version:
         description: Desktop release version (must match desktop/package.json)
         required: true
-        default: "1.0.8"
+        default: "1.0.9"
 
 permissions:
   contents: write
@@ -63,6 +66,17 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - name: Determine release version
+        id: version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            version="${{ inputs.version }}"
+          else
+            version="${GITHUB_REF_NAME#desktop-v}"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Download installers
         uses: actions/download-artifact@v4
         with:
@@ -73,8 +87,8 @@ jobs:
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: desktop-v${{ inputs.version }}
-          name: FilmX desktop ${{ inputs.version }}
+          tag_name: desktop-v${{ steps.version.outputs.version }}
+          name: FilmX desktop ${{ steps.version.outputs.version }}
           body: |
             FilmX desktop installers for Windows, macOS, and Linux.
 

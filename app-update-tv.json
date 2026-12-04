@@ -1,7 +1,7 @@
 {
-  "versionCode": 7,
-  "versionName": "1.0.6",
-  "apkUrl": "https://raw.githubusercontent.com/FinalXGamers/FilmX-Releases/tv-v1.0.6/downloads/FilmX-TV.apk",
-  "sha256": "72c13f2ff0dc28aca03777369c3cf9f355575b6a74665ec5060d033aec7d8390",
-  "releaseNotes": "- Fixes the feedback handoff to the browser when app delivery is blocked.\n- Keeps your feedback draft available while you retry."
+  "versionCode": 8,
+  "versionName": "1.0.7",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.7/FilmX-TV.apk",
+  "sha256": "57714b239d0d8feff36381135559fcec63ffcec84a9146c1ed2a85575a095e3d",
+  "releaseNotes": "- Fixes the Android update download link.\n- Improves feedback handoff to the browser."
 }

@@ -214,28 +214,40 @@ public class FilmXUpdaterPlugin extends Plugin {
     private boolean isApprovedApkUrl(String value) {
         Uri uri = Uri.parse(value);
         if (!"https".equals(uri.getScheme())
-            || !"github.com".equals(uri.getHost())
             || uri.getQuery() != null
-            || uri.getFragment() != null) {
+            || uri.getFragment() != null
+            || uri.getPort() != -1
+            || uri.getUserInfo() != null) {
             return false;
         }
 
         String path = uri.getPath();
-        if (path == null || !path.startsWith("/FinalXGamers/FilmX-Releases/releases/download/")) {
+        if (path == null) {
             return false;
         }
 
         String[] parts = path.split("/");
-        if (parts.length != 7 || !parts[1].equals("FinalXGamers")
-            || !parts[2].equals("FilmX-Releases") || !parts[3].equals("releases")
-            || !parts[4].equals("download")) {
-            return false;
+        if (parts.length == 6 && "raw.githubusercontent.com".equals(uri.getHost())
+            && parts[1].equals("FinalXGamers") && parts[2].equals("FilmX-Releases")
+            && parts[4].equals("downloads")) {
+            return isPhoneRelease(parts[3]) && parts[5].equals("FilmX.apk")
+                || isTvRelease(parts[3]) && parts[5].equals("FilmX-TV.apk");
         }
 
-        boolean phoneRelease = parts[5].matches("v[0-9]+\\.[0-9]+\\.[0-9]+")
-            && parts[6].equals("FilmX.apk");
-        boolean tvRelease = parts[5].matches("tv-v[0-9]+\\.[0-9]+\\.[0-9]+")
-            && parts[6].equals("FilmX-TV.apk");
-        return phoneRelease || tvRelease;
+        if (parts.length == 7 && "github.com".equals(uri.getHost())
+            && parts[1].equals("FinalXGamers") && parts[2].equals("FilmX-Releases")
+            && parts[3].equals("releases") && parts[4].equals("download")) {
+            return isPhoneRelease(parts[5]) && parts[6].equals("FilmX.apk")
+                || isTvRelease(parts[5]) && parts[6].equals("FilmX-TV.apk");
+        }
+        return false;
+    }
+
+    private boolean isPhoneRelease(String tag) {
+        return tag.matches("v[0-9]+\\.[0-9]+\\.[0-9]+");
+    }
+
+    private boolean isTvRelease(String tag) {
+        return tag.matches("tv-v[0-9]+\\.[0-9]+\\.[0-9]+");
     }
 }
