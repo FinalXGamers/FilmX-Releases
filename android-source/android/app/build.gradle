@@ -20,8 +20,8 @@ android {
         applicationId "com.finalxgamers.filmx"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 27
-        versionName "1.9.8"
+        versionCode 28
+        versionName "1.9.9"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -37,8 +37,8 @@ android {
         tv {
             dimension "device"
             applicationId "com.finalxgamers.filmxtv"
-            versionCode 8
-            versionName "1.0.7"
+            versionCode 9
+            versionName "1.0.8"
         }
     }
     signingConfigs {

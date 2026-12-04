@@ -1,7 +1,7 @@
 {
-  "versionCode": 8,
-  "versionName": "1.0.7",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.7/FilmX-TV.apk",
-  "sha256": "57714b239d0d8feff36381135559fcec63ffcec84a9146c1ed2a85575a095e3d",
-  "releaseNotes": "- Fixes the Android update download link.\n- Improves feedback handoff to the browser."
+  "versionCode": 9,
+  "versionName": "1.0.8",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.8/FilmX-TV.apk",
+  "sha256": "019d66ff564726bfdb01082f5dba20a5d7395e54b99834d00189225abd9fad34",
+  "releaseNotes": "- Opens app feedback directly on the FilmX website.\n- Adds visible Android update download progress."
 }

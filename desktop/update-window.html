@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>FilmX Update</title>
+  <link rel="stylesheet" href="update-window.css">
+</head>
+<body>
+  <main class="update" aria-live="polite">
+    <header class="update__top">
+      <div class="update__brand"><span class="update__mark">F</span><span>FilmX</span></div>
+      <button class="update__close" type="button" aria-label="Close update window">×</button>
+    </header>
+    <section class="update__content">
+      <p class="update__eyebrow" id="updateEyebrow">UPDATE AVAILABLE</p>
+      <h1 id="updateTitle">A new FilmX update is ready</h1>
+      <p class="update__copy" id="updateCopy"></p>
+      <section class="update__notes" id="updateNotes" hidden>
+        <h2>What’s new</h2>
+        <p id="updateNotesText"></p>
+      </section>
+      <section class="update__progress" id="updateProgress" hidden>
+        <div class="update__progress-track" role="progressbar" aria-label="Update download progress"
+          aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span id="updateProgressBar"></span>
+        </div>
+        <p id="updateProgressText">Preparing download…</p>
+      </section>
+      <p class="update__error" id="updateError" role="alert" hidden></p>
+      <footer class="update__actions">
+        <button class="update__button update__button--quiet" id="updateLater" type="button">Later</button>
+        <button class="update__button update__button--primary" id="updateAction" type="button">Download update</button>
+      </footer>
+    </section>
+    <p class="update__footnote">Your FilmX library and settings stay on this device.</p>
+  </main>
+  <script src="update-window.js"></script>
+</body>
+</html>

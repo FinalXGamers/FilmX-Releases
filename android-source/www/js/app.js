@@ -271,6 +271,8 @@ function startNativeUpdateCheck(updater) {
       '<h2 class="fmx-update-notes-title">What’s new</h2>' +
       '<div class="fmx-update-notes"></div>' +
       '<p class="fmx-update-details" role="status"></p>' +
+      '<div class="fmx-update-progress" role="progressbar" aria-label="Update download progress" ' +
+      'aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span></span></div>' +
       '<div class="fmx-update-actions">' +
       '<button class="btn fmx-update-later" type="button">Later</button>' +
       '<button class="btn btn--pri fmx-update-download" type="button">' +
@@ -279,6 +281,8 @@ function startNativeUpdateCheck(updater) {
     var notes = overlay.querySelector('.fmx-update-notes');
     notes.textContent = String(update.releaseNotes || '').trim() || 'Bug fixes and improvements.';
     var details = overlay.querySelector('.fmx-update-details');
+    var progress = overlay.querySelector('.fmx-update-progress');
+    var progressBar = progress.querySelector('span');
     var downloadButton = overlay.querySelector('.fmx-update-download');
     var progressListener = null;
     function close() {
@@ -290,11 +294,16 @@ function startNativeUpdateCheck(updater) {
     }
     overlay.querySelector('.fmx-update-later').onclick = close;
     if (installsInApp && typeof updater.addListener === 'function') {
-      updater.addListener('downloadProgress', function (progress) {
+      updater.addListener('downloadProgress', function (progressInfo) {
         if (!overlay.isConnected) return;
-        if (progress && progress.percent >= 0) {
-          details.textContent = 'Downloading update… ' + Math.floor(progress.percent) + '%';
+        if (progressInfo && progressInfo.percent >= 0) {
+          var percent = Math.max(0, Math.min(100, Math.floor(progressInfo.percent)));
+          progressBar.style.width = percent + '%';
+          progress.setAttribute('aria-valuenow', String(percent));
+          progress.classList.remove('is-indeterminate');
+          details.textContent = 'Downloading update… ' + percent + '%';
         } else {
+          progress.classList.add('is-indeterminate');
           details.textContent = 'Downloading update…';
         }
       }).then(function (listener) {
@@ -306,6 +315,10 @@ function startNativeUpdateCheck(updater) {
     }
     downloadButton.onclick = function () {
       downloadButton.disabled = true;
+      progress.hidden = false;
+      progressBar.style.width = '0%';
+      progress.setAttribute('aria-valuenow', '0');
+      progress.classList.remove('is-indeterminate');
       details.textContent = installsInApp
         ? 'Downloading update to private FilmX storage…'
         : 'Opening the official FilmX download…';
@@ -314,6 +327,7 @@ function startNativeUpdateCheck(updater) {
         : updater.openUpdate({ apkUrl: update.apkUrl });
       install.then(close).catch(function (error) {
         downloadButton.disabled = false;
+        progress.hidden = true;
         details.textContent = error && error.message ?
           error.message : 'Could not open the update download. Try again later.';
       });

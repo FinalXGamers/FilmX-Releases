@@ -6,6 +6,7 @@ window.FMX = window.FMX || {};
   var ENDPOINT = FMX.CONFIG.feedbackEndpoint;
   var COOLDOWN = 30 * 1000;
   var LS_LAST = 'fmx:lastSuggest';
+  var FEEDBACK_URL = 'https://filmx.is-best.net/#/suggest';
   var timer = null;
 
   function cooldownLeft() {
@@ -16,29 +17,15 @@ window.FMX = window.FMX || {};
     } catch (e) { return 0; }
   }
 
-  function takeDraft() {
-    var query = location.hash.split('?')[1] || '';
-    var match = query.match(/(?:^|&)draft=([^&]*)/);
-    if (!match) return null;
-    try {
-      var draft = JSON.parse(decodeURIComponent(match[1]));
-      if (!draft || ['Suggestion', 'Review', 'Bug report'].indexOf(draft.type) === -1) return null;
-      history.replaceState(null, document.title, location.pathname + location.search + '#/suggest');
-      return {
-        type: draft.type,
-        name: String(draft.name || '').slice(0, 40),
-        email: String(draft.email || '').slice(0, 254),
-        title: String(draft.title || '').slice(0, 90),
-        rating: String(draft.rating || ''),
-        message: String(draft.message || '').slice(0, 1000)
-      };
-    } catch (e) { return null; }
-  }
-
   function render() {
     var main = document.getElementById('main');
     if (!main) return;
     if (timer) { clearInterval(timer); timer = null; }
+
+    if (FMX.isNativeApp || FMX.isAndroidTvApp || FMX.isDesktopApp) {
+      renderAppFeedback(main);
+      return;
+    }
 
     main.innerHTML =
       '<div class="wrap"><div class="sg">' +
@@ -99,7 +86,6 @@ window.FMX = window.FMX || {};
     var count = document.getElementById('sgCount');
     var send = document.getElementById('sgSend');
     var msg = document.getElementById('sgMsg');
-    var draft = takeDraft();
 
     type.onchange = function () {
       ratingWrap.hidden = type.value !== 'Review';
@@ -107,18 +93,6 @@ window.FMX = window.FMX || {};
     body.oninput = function () { count.textContent = body.value.length; };
     name.oninput = function () { name.classList.remove('bad'); };
     email.oninput = function () { email.classList.remove('bad'); };
-
-    if (draft) {
-      type.value = draft.type;
-      name.value = draft.name;
-      email.value = draft.email;
-      document.getElementById('sgTitle').value = draft.title;
-      document.getElementById('sgRating').value = draft.rating || '5';
-      body.value = draft.message;
-      count.textContent = body.value.length;
-      ratingWrap.hidden = draft.type !== 'Review';
-      say(msg, 'ok', 'Your draft is ready. Review it and press Send to submit.');
-    }
 
     var left = cooldownLeft();
     if (left) {
@@ -139,6 +113,47 @@ window.FMX = window.FMX || {};
       e.preventDefault();
       submit(send, msg, email);
     };
+  }
+
+  function renderAppFeedback(main) {
+    main.innerHTML =
+      '<div class="wrap"><div class="sg">' +
+        '<header class="sg__hero"><div class="sg__hero-icon">' + FMX.icon('message', 24) + '</div>' +
+          '<div><span class="sg__eyebrow">FILMX SUPPORT</span>' +
+            '<h1>We’re listening.</h1>' +
+            '<p>Open the FilmX website to send feedback to the support team.</p></div></header>' +
+        '<section class="sg__support-card sg__app-feedback">' +
+          '<div class="sg__support-icon">' + FMX.icon('shield', 21) + '</div>' +
+          '<h2>Send feedback on the FilmX website</h2>' +
+          '<p>The website feedback page works best for sending your message.</p>' +
+          '<a class="btn btn--pri" id="sgOpenFeedback" href="' + FEEDBACK_URL +
+            '" target="_blank" rel="noopener noreferrer">' +
+            FMX.icon('external', 16) + 'Open feedback page</a>' +
+          '<p class="sg__app-feedback-status" id="sgFeedbackStatus" role="status" aria-live="polite"></p>' +
+        '</section></div></div>';
+
+    var link = document.getElementById('sgOpenFeedback');
+    var status = document.getElementById('sgFeedbackStatus');
+    if (!FMX.isNativeApp && !FMX.isAndroidTvApp) return;
+
+    link.addEventListener('click', function (event) {
+      var plugins = window.Capacitor && window.Capacitor.Plugins;
+      var browser = plugins && plugins.FilmXBrowser;
+      if (!browser || typeof browser.openFeedback !== 'function') {
+        event.preventDefault();
+        status.textContent = 'Please update FilmX to open the feedback page.';
+        return;
+      }
+
+      event.preventDefault();
+      status.textContent = 'Opening the FilmX feedback page…';
+      browser.openFeedback({ url: FEEDBACK_URL }).then(function () {
+        status.textContent = 'Feedback page opened in your browser.';
+      }).catch(function (error) {
+        console.error('FilmX could not open the feedback page:', error);
+        status.textContent = 'Could not open a browser. Please try again.';
+      });
+    });
   }
 
   function say(msg, kind, text) {
@@ -230,35 +245,7 @@ window.FMX = window.FMX || {};
       send.innerHTML = FMX.icon('check', 16) + '<span>Sent</span>';
       setTimeout(render, 1400);
     } catch (e) {
-      var hasBrowserFallback = FMX.isNativeApp || FMX.isAndroidTvApp || FMX.isDesktopApp;
-      say(msg, 'err', e.message + (hasBrowserFallback
-        ? ' Your draft is still here. Use the browser link below to send it.'
-        : ' Press Send to retry.'));
-      if (hasBrowserFallback) {
-        var fallback = document.createElement('a');
-        fallback.className = 'sg__fallback';
-        fallback.href = 'https://filmx.is-best.net/#/suggest?draft=' + encodeURIComponent(JSON.stringify(data));
-        fallback.target = '_blank';
-        fallback.rel = 'noopener noreferrer';
-        fallback.textContent = 'Open FilmX in your browser and send this draft.';
-        fallback.addEventListener('click', function (event) {
-          var plugins = window.Capacitor && window.Capacitor.Plugins;
-          var browser = plugins && plugins.FilmXBrowser;
-          if (!browser || typeof browser.openFeedback !== 'function') {
-            if (FMX.isNativeApp || FMX.isAndroidTvApp) {
-              event.preventDefault();
-              say(msg, 'err', 'Please update FilmX to open the feedback form in your browser. Your draft is still here.');
-            }
-            return;
-          }
-          event.preventDefault();
-          browser.openFeedback({ url: fallback.href }).catch(function (error) {
-            console.error('FilmX could not open the feedback form in a browser:', error);
-            say(msg, 'err', 'Could not open a browser. Your draft is still here; please try again.');
-          });
-        });
-        msg.appendChild(fallback);
-      }
+      say(msg, 'err', e.message + ' Your message is still in the form. Please try again.');
       send.disabled = false;
       send.textContent = label;
     }

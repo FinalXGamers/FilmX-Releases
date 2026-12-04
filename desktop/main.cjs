@@ -1,13 +1,16 @@
 'use strict';
 
-const { app, BrowserWindow, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const { fileURLToPath } = require('node:url');
 
 const FILMX_ORIGIN = 'https://filmx.is-best.net';
 const SITE_ENTRY = path.join(__dirname, 'site', 'index.html');
-let updateDialogOpen = false;
+let updateWindow = null;
+let updateWindowReady = false;
+let updateWindowState = null;
+let availableUpdate = null;
 
 function openExternal(url) {
   try {
@@ -38,12 +41,13 @@ function isDesktopUpdateUrl(url) {
   }
 }
 
-function isFeedbackFallbackUrl(url) {
+function isFeedbackPageUrl(url) {
   try {
     const parsed = new URL(url);
     return parsed.origin === FILMX_ORIGIN &&
       parsed.pathname === '/' &&
-      parsed.hash.indexOf('#/suggest?draft=') === 0;
+      parsed.search === '' &&
+      parsed.hash === '#/suggest';
   } catch {
     return false;
   }
@@ -92,66 +96,134 @@ async function getLatestDesktopUpdateUrl() {
   return `https://github.com/FinalXGamers/FilmX-Releases/releases/download/${latest.tag_name}/`;
 }
 
-function showUpdaterDialog(options) {
-  const parent = BrowserWindow.getAllWindows().find((window) => !window.isDestroyed());
-  return parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options);
+function sendUpdateWindowState(state) {
+  updateWindowState = state;
+  if (updateWindowReady && updateWindow && !updateWindow.isDestroyed()) {
+    updateWindow.webContents.send('filmx-update:state', state);
+  }
 }
+
+function showUpdateWindow(state) {
+  sendUpdateWindowState(state);
+  if (updateWindow && !updateWindow.isDestroyed()) {
+    if (updateWindowReady) updateWindow.show();
+    return;
+  }
+
+  const parent = BrowserWindow.getAllWindows().find((window) => !window.isDestroyed());
+  updateWindowReady = false;
+  updateWindow = new BrowserWindow({
+    width: 480,
+    height: 430,
+    parent,
+    modal: !!parent,
+    frame: false,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    show: false,
+    center: true,
+    title: 'FilmX Update',
+    backgroundColor: '#0b0d13',
+    webPreferences: {
+      preload: path.join(__dirname, 'update-preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+
+  updateWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  updateWindow.webContents.on('will-navigate', (event, url) => {
+    let targetPath = '';
+    try { targetPath = fileURLToPath(url); } catch {}
+    if (path.resolve(targetPath) !== path.join(__dirname, 'update-window.html')) {
+      event.preventDefault();
+    }
+  });
+  updateWindow.once('ready-to-show', () => updateWindow?.show());
+  updateWindow.webContents.once('did-finish-load', () => {
+    updateWindowReady = true;
+    if (updateWindowState) updateWindow.webContents.send('filmx-update:state', updateWindowState);
+  });
+  updateWindow.on('closed', () => {
+    updateWindow = null;
+    updateWindowReady = false;
+  });
+  updateWindow.loadFile(path.join(__dirname, 'update-window.html')).catch((error) => {
+    console.error('Could not open the FilmX update window:', error);
+  });
+}
+
+function isUpdateWindowSender(event) {
+  return updateWindow && !updateWindow.isDestroyed() && event.sender === updateWindow.webContents;
+}
+
+ipcMain.on('filmx-update:later', (event) => {
+  if (!isUpdateWindowSender(event)) return;
+  updateWindow.close();
+});
+
+ipcMain.on('filmx-update:download', (event) => {
+  if (!isUpdateWindowSender(event) || !availableUpdate || updateWindowState?.status === 'downloading') return;
+  sendUpdateWindowState({ status: 'downloading', version: availableUpdate.version });
+  autoUpdater.downloadUpdate().catch((error) => {
+    console.error('Could not download the FilmX desktop update:', error);
+    showUpdateWindow({
+      status: 'error',
+      version: availableUpdate.version,
+      message: error.message || 'The update could not be downloaded. Please try again.'
+    });
+  });
+});
+
+ipcMain.on('filmx-update:install', (event) => {
+  if (!isUpdateWindowSender(event) || updateWindowState?.status !== 'downloaded') return;
+  updateWindow.close();
+  autoUpdater.quitAndInstall(false, true);
+});
 
 function startDesktopUpdateCheck() {
   if (!app.isPackaged) return;
 
   autoUpdater.autoDownload = false;
-  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.autoInstallOnAppQuit = false;
   autoUpdater.allowPrerelease = false;
   autoUpdater.on('error', (error) => {
     console.error('FilmX desktop update failed:', error);
     const window = BrowserWindow.getAllWindows().find((item) => !item.isDestroyed());
     if (window) window.setProgressBar(-1);
+    if (updateWindowState?.status === 'downloading') {
+      showUpdateWindow({
+        status: 'error',
+        version: availableUpdate?.version || '',
+        message: error.message || 'The update could not be downloaded. Please try again.'
+      });
+    }
   });
   autoUpdater.on('download-progress', (progress) => {
     const window = BrowserWindow.getAllWindows().find((item) => !item.isDestroyed());
     if (window) window.setProgressBar(progress.percent / 100);
-  });
-  autoUpdater.on('update-available', async (info) => {
-    if (updateDialogOpen) return;
-    updateDialogOpen = true;
-    try {
-      const { response } = await showUpdaterDialog({
-        type: 'info',
-        title: `FilmX ${info.version} is available`,
-        message: 'A new version of FilmX is ready.',
-        detail: 'The update downloads to FilmX’s private updater cache, not your Downloads folder.',
-        buttons: ['Download update', 'Later'],
-        defaultId: 0,
-        cancelId: 1
+    if (updateWindowState?.status === 'downloading') {
+      sendUpdateWindowState({
+        status: 'downloading',
+        version: availableUpdate?.version || '',
+        percent: Math.floor(progress.percent),
+        transferred: progress.transferred,
+        total: progress.total
       });
-      if (response === 0) await autoUpdater.downloadUpdate();
-    } catch (error) {
-      console.error('Could not start the FilmX desktop update:', error);
-    } finally {
-      updateDialogOpen = false;
     }
   });
-  autoUpdater.on('update-downloaded', async (info) => {
+  autoUpdater.on('update-available', (info) => {
+    availableUpdate = info;
+    showUpdateWindow({ status: 'available', version: info.version, releaseNotes: info.releaseNotes || '' });
+  });
+  autoUpdater.on('update-downloaded', (info) => {
     const window = BrowserWindow.getAllWindows().find((item) => !item.isDestroyed());
     if (window) window.setProgressBar(-1);
-    if (updateDialogOpen) return;
-    updateDialogOpen = true;
-    try {
-      const { response } = await showUpdaterDialog({
-        type: 'info',
-        title: `FilmX ${info.version} is downloaded`,
-        message: 'Install the update and restart FilmX now?',
-        buttons: ['Restart and install', 'Later'],
-        defaultId: 0,
-        cancelId: 1
-      });
-      if (response === 0) autoUpdater.quitAndInstall(false, true);
-    } catch (error) {
-      console.error('Could not install the FilmX desktop update:', error);
-    } finally {
-      updateDialogOpen = false;
-    }
+    sendUpdateWindowState({ status: 'downloaded', version: info.version });
+    showUpdateWindow(updateWindowState);
   });
 
   getLatestDesktopUpdateUrl().then((url) => {
@@ -192,7 +264,7 @@ function createWindow() {
   });
   window.once('ready-to-show', () => window.show());
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (isDesktopUpdateUrl(url) || isFeedbackFallbackUrl(url)) openExternal(url);
+    if (isDesktopUpdateUrl(url) || isFeedbackPageUrl(url)) openExternal(url);
     return { action: 'deny' };
   });
   window.webContents.setUserAgent(
@@ -210,7 +282,7 @@ function createWindow() {
         openExternal(target.href);
         return;
       }
-      if (isFeedbackFallbackUrl(url)) {
+      if (isFeedbackPageUrl(url)) {
         event.preventDefault();
         openExternal(target.href);
         return;

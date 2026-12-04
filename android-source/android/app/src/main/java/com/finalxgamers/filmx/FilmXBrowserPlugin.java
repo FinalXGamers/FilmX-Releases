@@ -19,9 +19,11 @@ public class FilmXBrowserPlugin extends Plugin {
         if (!"https".equalsIgnoreCase(uri.getScheme())
             || !"filmx.is-best.net".equalsIgnoreCase(uri.getHost())
             || uri.getPort() != -1
+            || uri.getUserInfo() != null
             || !"/".equals(uri.getPath())
             || fragment == null
-            || !fragment.startsWith("/suggest?draft=")) {
+            || !"/suggest".equals(fragment)
+            || uri.getQuery() != null) {
             call.reject("The feedback link is not an approved FilmX URL");
             return;
         }
