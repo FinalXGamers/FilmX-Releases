@@ -40,6 +40,15 @@ function isDesktopUpdateUrl(url) {
   }
 }
 
+function isDesktopFeedbackUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.origin === 'https://filmx.is-best.net' && parsed.pathname === '/feedback.php';
+  } catch {
+    return false;
+  }
+}
+
 function compareVersions(a, b) {
   const left = a.split('.').map(Number);
   const right = b.split('.').map(Number);
@@ -269,6 +278,7 @@ function createWindow() {
         openExternal(target.href);
         return;
       }
+      if (isDesktopFeedbackUrl(url)) return;
     } catch (error) {
       console.error('Blocked invalid navigation:', error);
     }

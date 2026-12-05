@@ -3,6 +3,9 @@
   "appName": "FilmX",
   "webDir": "www",
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "allowNavigation": [
+      "filmx.is-best.net"
+    ]
   }
 }

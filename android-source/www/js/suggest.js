@@ -8,6 +8,13 @@ window.FMX = window.FMX || {};
   var LS_LAST = 'fmx:lastSuggest';
   var timer = null;
 
+  function isInApp() {
+    if (FMX.isDesktopApp) return true;
+    var capacitor = window.Capacitor;
+    return !!(capacitor && typeof capacitor.isNativePlatform === 'function' &&
+      capacitor.isNativePlatform());
+  }
+
   function cooldownLeft() {
     try {
       var last = +(localStorage.getItem(LS_LAST) || 0);
@@ -17,6 +24,19 @@ window.FMX = window.FMX || {};
   }
 
   function render() {
+    if (isInApp()) {
+      if (!ENDPOINT) {
+        var main = document.getElementById('main');
+        if (main) main.textContent = 'Feedback is temporarily unavailable. Please try again later.';
+        return;
+      }
+      window.location.hash = '/';
+      window.setTimeout(function () {
+        window.location.assign(ENDPOINT);
+      }, 50);
+      return;
+    }
+
     var main = document.getElementById('main');
     if (!main) return;
     if (timer) { clearInterval(timer); timer = null; }

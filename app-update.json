@@ -1,7 +1,7 @@
 {
-  "versionCode": 28,
-  "versionName": "1.9.9",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/v1.9.9/FilmX.apk",
-  "sha256": "7b81fe0839aa54359bdf2cb4454bfb2a5be6f21282d37e22f63a445c30d127c5",
+  "versionCode": 29,
+  "versionName": "1.10.0",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/v1.10.0/FilmX.apk",
+  "sha256": "514e83000cd2867f685d0f8434c3d5f9b7a8f6bbb6376d94d423f7d83c993b81",
   "releaseNotes": "- Keeps feedback forms inside FilmX and submits directly to support.\n- Adds visible Android update download progress."
 }

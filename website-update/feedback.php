@@ -16,6 +16,125 @@ function releaseRateLock($rateFile) {
   }
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+  $historySteps = isset($_GET['i']) && $_GET['i'] === '1' ? 2 : 1;
+  header('Content-Type: text/html; charset=utf-8');
+  ?>
+  <!doctype html>
+  <html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>FilmX Feedback</title>
+    <style>
+      :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0b0d13; color: #f5f6fa; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; padding: 28px 16px; }
+      main { max-width: 560px; margin: 0 auto; }
+      h1 { margin: 0 0 8px; font-size: 1.8rem; }
+      p { color: #a9adbb; line-height: 1.5; }
+      form { display: grid; gap: 16px; margin-top: 24px; }
+      label { display: grid; gap: 7px; font-size: .92rem; font-weight: 600; }
+      input, select, textarea { width: 100%; padding: 12px; border: 1px solid #343847; border-radius: 9px; background: #151823; color: #f5f6fa; font: inherit; }
+      textarea { min-height: 150px; resize: vertical; }
+      button { min-height: 46px; border: 0; border-radius: 9px; padding: 12px 18px; background: #7865f5; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+      button.secondary { background: #252a38; }
+      button:disabled { opacity: .65; cursor: wait; }
+      #status { min-height: 1.5em; margin: 0; }
+      #status.error { color: #ff8e98; }
+      #status.success { color: #87e0b1; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Send feedback to FilmX</h1>
+      <p>Your message is submitted securely to the FilmX support team.</p>
+      <form id="feedback-form">
+        <label>What is this about?
+          <select name="type" required>
+            <option>Suggestion</option><option>Review</option><option>Bug report</option>
+          </select>
+        </label>
+        <label>Your name (optional)
+          <input name="name" maxlength="40" autocomplete="name">
+        </label>
+        <label>Reply email
+          <input name="email" type="email" maxlength="254" autocomplete="email" required>
+        </label>
+        <label>Film or show (optional)
+          <input name="title" maxlength="90">
+        </label>
+        <label>Rating (for reviews)
+          <select name="rating">
+            <option value="">Not a review</option>
+            <option value="5">5 — Excellent</option><option value="4">4 — Good</option>
+            <option value="3">3 — Okay</option><option value="2">2 — Weak</option><option value="1">1 — Bad</option>
+          </select>
+        </label>
+        <label>Message
+          <textarea name="message" minlength="5" maxlength="1000" required></textarea>
+        </label>
+        <button id="submit" type="submit">Send feedback</button>
+        <button id="back" class="secondary" type="button">Back to FilmX</button>
+        <p id="status" role="status" aria-live="polite"></p>
+      </form>
+    </main>
+    <script>
+      (function () {
+        var form = document.getElementById('feedback-form');
+        var button = document.getElementById('submit');
+        var back = document.getElementById('back');
+        var status = document.getElementById('status');
+        var historySteps = <?php echo $historySteps; ?>;
+
+        back.addEventListener('click', function () {
+          if (history.length > historySteps) history.go(-historySteps);
+        });
+
+        form.addEventListener('submit', async function (event) {
+          event.preventDefault();
+          var fields = new FormData(form);
+          var payload = {};
+          fields.forEach(function (value, key) { payload[key] = String(value).trim(); });
+          if (payload.type !== 'Review') payload.rating = '';
+
+          button.disabled = true;
+          button.textContent = 'Sending…';
+          status.className = '';
+          status.textContent = '';
+          try {
+            var response = await fetch(location.pathname + location.search, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+              body: JSON.stringify(payload)
+            });
+            var result = await response.json();
+            if (!response.ok || !result || result.ok !== true) {
+              throw new Error(result && result.error ? result.error : 'Feedback could not be submitted.');
+            }
+            status.className = 'success';
+            status.textContent = 'Feedback received. Returning to FilmX…';
+            button.textContent = 'Sent';
+            setTimeout(function () {
+              if (history.length > historySteps) history.go(-historySteps);
+              else status.textContent = 'Feedback received. You can return to FilmX now.';
+            }, 900);
+          } catch (error) {
+            status.className = 'error';
+            status.textContent = error.message || 'Feedback could not be submitted. Please try again.';
+            button.disabled = false;
+            button.textContent = 'Send feedback';
+          }
+        });
+      })();
+    </script>
+  </body>
+  </html>
+  <?php
+  exit;
+}
+
 $origin = isset($_SERVER['HTTP_ORIGIN']) ? $_SERVER['HTTP_ORIGIN'] : '';
 $userAgent = isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '';
 $allowedOrigins = array(
