@@ -1,7 +1,7 @@
 {
-  "versionCode": 10,
-  "versionName": "1.0.9",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.9/FilmX-TV.apk",
-  "sha256": "76cc2118aa945d77ea2c585f78d36ff2adc5a5dac54b09382b367fae719359c8",
-  "releaseNotes": "- Keeps feedback forms inside FilmX and submits directly to support.\n- Adds visible Android update download progress."
+  "versionCode": 11,
+  "versionName": "1.0.10",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.10/FilmX-TV.apk",
+  "sha256": "0dbd19b578aba51aa34d28ecc200f06b2e0b5e16481da3c2920cff1a8db8acad",
+  "releaseNotes": "- Makes in-app feedback submissions work reliably.\n- Makes reply email optional."
 }

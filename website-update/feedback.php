@@ -59,8 +59,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         <label>Your name (optional)
           <input name="name" maxlength="40" autocomplete="name">
         </label>
-        <label>Reply email
-          <input name="email" type="email" maxlength="254" autocomplete="email" required>
+        <label>Reply email (optional)
+          <input name="email" type="email" maxlength="254" autocomplete="email">
         </label>
         <label>Film or show (optional)
           <input name="title" maxlength="90">
@@ -184,7 +184,8 @@ $length = function ($value) {
 };
 
 if (!in_array($type, array('Review', 'Bug report', 'Suggestion'), true) ||
-    $length($name) > 40 || $length($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL) ||
+    $length($name) > 40 || $length($email) > 254 ||
+    ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) ||
     $length($title) > 90 || $length($message) < 5 || $length($message) > 1000) {
   respond(400, array('error' => 'Please check the feedback fields and try again.'));
 }

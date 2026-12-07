@@ -60,11 +60,11 @@ window.FMX = window.FMX || {};
             '<label class="sg__field"><span class="sg__lbl">Your name <small>Optional</small></span>' +
               '<input class="sg__in" id="sgName" maxlength="40" autocomplete="name" placeholder="Name or handle"></label>' +
           '</div>' +
-          '<label class="sg__field sg__email-field"><span class="sg__lbl">Reply email <i>*</i></span>' +
+          '<label class="sg__field sg__email-field"><span class="sg__lbl">Reply email <small>Optional</small></span>' +
             '<span class="sg__email-wrap">' + FMX.icon('mail', 17) +
               '<input class="sg__in" id="sgEmail" type="email" maxlength="254" autocomplete="email" ' +
-                'placeholder="you@example.com" required></span>' +
-            '<span class="sg__hint">Your email will be shared with the FilmX support team for any necessary follow-up.</span>' +
+                'placeholder="you@example.com"></span>' +
+            '<span class="sg__hint">Include an email only if you would like a reply.</span>' +
           '</label>' +
           '<div class="sg__review" id="sgRatingWrap" hidden>' +
             '<label class="sg__field"><span class="sg__lbl">Your rating</span>' +
@@ -86,7 +86,7 @@ window.FMX = window.FMX || {};
         '<aside class="sg__aside"><section class="sg__support-card">' +
           '<div class="sg__support-icon">' + FMX.icon('shield', 21) + '</div>' +
           '<h2>Your message reaches the support team.</h2>' +
-          '<p>Your feedback and reply email are saved securely for the FilmX support team to review. A team member may contact you if further details are needed.</p>' +
+          '<p>Your feedback is saved securely for the FilmX support team to review. If you include an email, a team member may contact you if further details are needed.</p>' +
         '</section><section class="sg__support-card sg__support-card--quiet">' +
           '<h3>What happens next?</h3><ol><li>We receive your feedback.</li>' +
             '<li>We review the details and investigate where appropriate.</li><li>If additional information is required, a team member may follow up by email.</li></ol>' +
@@ -187,10 +187,10 @@ window.FMX = window.FMX || {};
     var email = emailEl.value.trim();
     var body = document.getElementById('sgBody').value.trim();
 
-    if (!email || !emailEl.checkValidity()) {
+    if (email && !emailEl.checkValidity()) {
       emailEl.classList.add('bad');
       emailEl.focus();
-      return say(msg, 'err', 'Enter a valid email address so we can reply to you.');
+      return say(msg, 'err', 'Enter a valid email address or leave the field blank.');
     }
     if (body.length < 5) {
       return say(msg, 'err', 'Please write at least 5 characters.');

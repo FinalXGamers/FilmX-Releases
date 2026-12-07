@@ -1,4 +1,5 @@
 :root{
+  color-scheme:dark;
   --bg:#07080c; --bg-soft:#0b0d13; --surface:#10131c; --surface-2:#151926; --surface-3:#1c2130;
   --line:#1b2030; --line-2:#2a3145; --line-3:#3a435c;
   --fg:#eef1f8; --fg-soft:#b3bbcd; --muted:#7f8899; --dim:#5a6376;
@@ -10,6 +11,7 @@
   --ease:cubic-bezier(.2,.65,.35,1); --dur:.16s; --maxw:1340px; --hdr-h:58px;
 }
 [data-theme="light"]{
+  color-scheme:light;
   --bg:#fbfcfe; --bg-soft:#f4f6fa; --surface:#fff; --surface-2:#f5f7fb; --surface-3:#eaeef6;
   --line:#e5e9f2; --line-2:#d3dae7; --line-3:#b9c3d6;
   --fg:#0b0f19; --fg-soft:#333c4e; --muted:#5d6678; --dim:#697386;
