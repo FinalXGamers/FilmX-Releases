@@ -1,7 +1,7 @@
 {
-  "versionCode": 31,
-  "versionName": "1.10.2",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/v1.10.2/FilmX.apk",
-  "sha256": "433586828d2f089e9173230f1f517117d2bd419f79996d1082c127c1a9b80a6d",
-  "releaseNotes": "- Fixes in-app feedback submissions.\n- Makes email optional for reviews and required for suggestions and bug reports."
+  "versionCode": 32,
+  "versionName": "1.10.3",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/v1.10.3/FilmX.apk",
+  "sha256": "a15269fa01e0cf8e60073cc02132bab39a6c95d495b052ee4cecb4aae94c0c33",
+  "releaseNotes": "- Opens the in-app feedback form with a single tap.\n- Adds title recommendations, trailers, and regional streaming listings.\n- Adds optional anonymous activity sharing, local collections, and release reminders."
 }

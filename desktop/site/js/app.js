@@ -118,6 +118,7 @@ var ROUTES = [
   ['/watch/:id',  function (p) { return P.watch(main, p.params.id, p.query); }],
   ['/watchlist',  function () { return P.watchlist(main); }],
   ['/continue',   function () { return P.continueWatching(main); }],
+  ['/suggest',    function () { return P.suggest ? P.suggest(main) : P.notFound(main); }],
   ['/downloads', function () {
     if (FMX.isNativeApp) { location.hash = '/'; return; }
     return P.downloads(main);
@@ -164,6 +165,7 @@ function titleFor(path) {
     '/tv': 'TV shows \u2014 ' + FMX.CONFIG.site,
     '/watchlist': 'Watchlist \u2014 ' + FMX.CONFIG.site,
     '/continue': 'Continue watching \u2014 ' + FMX.CONFIG.site,
+    '/suggest': 'Feedback \u2014 ' + FMX.CONFIG.site,
     '/downloads': 'Apps and downloads \u2014 ' + FMX.CONFIG.site,
     '/about': 'About \u2014 ' + FMX.CONFIG.site,
     '/settings': 'Settings \u2014 ' + FMX.CONFIG.site

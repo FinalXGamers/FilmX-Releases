@@ -6,6 +6,12 @@ function read(k, fb) { try { var r = localStorage.getItem(NS + k); return r == n
 function write(k, v) { try { localStorage.setItem(NS + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 function drop(k) { try { localStorage.removeItem(NS + k); } catch (e) {} }
 
+var defaultRegion = 'US';
+try {
+  var localeRegion = (navigator.language || '').match(/-([a-z]{2})(?:-|$)/i);
+  if (localeRegion) defaultRegion = localeRegion[1].toUpperCase();
+} catch (e) {}
+
 var handlers = {};
 function busOn(evt, fn) { (handlers[evt] = handlers[evt] || []).push(fn); return function () { handlers[evt] = handlers[evt].filter(function (f) { return f !== fn; }); }; }
 function emit(evt, data) { (handlers[evt] || []).forEach(function (fn) { try { fn(data); } catch (e) { console.error(e); } }); }
@@ -17,6 +23,8 @@ var PREF_DEFAULTS = {
   subOn: true,
   subOffset: 0,
   rememberProgress: true,
+  watchRegion: defaultRegion,
+  shareUsage: false,
   blockPopups: false,
   hideOfflineNotice: false
 };
@@ -33,13 +41,54 @@ var prefs = {
   reset: function () { drop('prefs'); emit('prefs', prefs.all()); }
 };
 
+var DEFAULT_COLLECTION = { id: 'watch-later', name: 'Watch later' };
+var collections = {
+  all: function () {
+    var items = read('collections', []);
+    if (!items.some(function (item) { return item.id === DEFAULT_COLLECTION.id; })) {
+      items.unshift(DEFAULT_COLLECTION);
+    }
+    return items;
+  },
+  add: function (name) {
+    var clean = String(name || '').trim().slice(0, 32);
+    if (!clean) return null;
+    var id = 'list-' + Date.now().toString(36);
+    var items = collections.all();
+    items.push({ id: id, name: clean });
+    write('collections', items);
+    emit('collections', items);
+    return id;
+  },
+  remove: function (id) {
+    if (id === DEFAULT_COLLECTION.id) return false;
+    var items = collections.all().filter(function (item) { return item.id !== id; });
+    write('collections', items);
+    watchlist.all().forEach(function (item) {
+      if (item.collectionId === id) watchlist.assign(item.id, DEFAULT_COLLECTION.id);
+    });
+    emit('collections', items);
+    return true;
+  }
+};
+
 var watchlist = {
   all: function () { return read('watchlist', []); },
   has: function (id) { return watchlist.all().some(function (x) { return x.id === id; }); },
   add: function (rec) {
     var l = watchlist.all().filter(function (x) { return x.id !== rec.id; });
-    l.unshift(Object.assign({}, rec, { added: Date.now() }));
+    l.unshift(Object.assign({}, rec, { added: Date.now(), collectionId: rec.collectionId || DEFAULT_COLLECTION.id }));
     write('watchlist', l); emit('watchlist', l); return l;
+  },
+  assign: function (id, collectionId) {
+    var valid = collections.all().some(function (item) { return item.id === collectionId; });
+    if (!valid) return false;
+    var items = watchlist.all().map(function (item) {
+      return item.id === id ? Object.assign({}, item, { collectionId: collectionId }) : item;
+    });
+    write('watchlist', items);
+    emit('watchlist', items);
+    return true;
   },
   remove: function (id) {
     var l = watchlist.all().filter(function (x) { return x.id !== id; });
@@ -104,6 +153,44 @@ var recent = {
   clear: function () { write('recent', []); emit('recent', []); }
 };
 
+var reminders = {
+  all: function () {
+    return read('reminders', []).slice().sort(function (a, b) {
+      return String(a.releaseDate).localeCompare(String(b.releaseDate));
+    });
+  },
+  has: function (id) { return reminders.all().some(function (item) { return item.id === id; }); },
+  add: function (record) {
+    var items = reminders.all().filter(function (item) { return item.id !== record.id; });
+    items.push(Object.assign({}, record, { notified: false }));
+    write('reminders', items);
+    emit('reminders', items);
+    return items;
+  },
+  remove: function (id) {
+    var items = reminders.all().filter(function (item) { return item.id !== id; });
+    write('reminders', items);
+    emit('reminders', items);
+    return items;
+  },
+  due: function () {
+    var today = new Date().toISOString().slice(0, 10);
+    return reminders.all().filter(function (item) {
+      return !item.notified && item.releaseDate <= today;
+    });
+  },
+  markNotified: function (ids) {
+    var selected = {};
+    ids.forEach(function (id) { selected[id] = true; });
+    var items = reminders.all().map(function (item) {
+      return selected[item.id] ? Object.assign({}, item, { notified: true }) : item;
+    });
+    write('reminders', items);
+    emit('reminders', items);
+  },
+  clear: function () { write('reminders', []); emit('reminders', []); }
+};
+
 var subsStore = {
   get: function (id) { return read('subs:' + id, null); },
   set: function (id, payload) { return write('subs:' + id, payload); },
@@ -154,13 +241,39 @@ function wipeAll() {
 }
 
 FMX.prefs = prefs;
+FMX.collections = collections;
 FMX.watchlist = watchlist;
 FMX.progress = progress;
 FMX.recent = recent;
+FMX.reminders = reminders;
 FMX.subsStore = subsStore;
 FMX.cache = cache;
 FMX.wipeAll = wipeAll;
 FMX.busOn = busOn;
 FMX.emit = emit;
+FMX.trackActivity = function (event, title) {
+  if (!prefs.get('shareUsage')) return Promise.resolve(false);
+  if (!FMX.CONFIG || !FMX.CONFIG.activityEndpoint) {
+    console.warn('[FilmX] Anonymous activity is enabled, but no activity endpoint is configured.');
+    return Promise.resolve(false);
+  }
+  var body = {
+    event: event,
+    mediaId: title && title.imdbID,
+    mediaType: title && title.Type === 'series' ? 'tv' : 'movie',
+    title: title && title.Title
+  };
+  return fetch(FMX.CONFIG.activityEndpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+    body: JSON.stringify(body)
+  }).then(function (response) {
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return true;
+  }).catch(function (error) {
+    console.warn('[FilmX] Anonymous activity was not recorded:', error);
+    return false;
+  });
+};
 
 })(window.FMX = window.FMX || {});

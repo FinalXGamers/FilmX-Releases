@@ -30,10 +30,9 @@ window.FMX = window.FMX || {};
         if (main) main.textContent = 'Feedback is temporarily unavailable. Please try again later.';
         return;
       }
-      window.location.hash = '/';
-      window.setTimeout(function () {
-        window.location.assign(ENDPOINT);
-      }, 50);
+      if (FMX.feedbackNavigationStarted) return;
+      FMX.feedbackNavigationStarted = true;
+      window.location.assign(ENDPOINT);
       return;
     }
 
@@ -233,13 +232,6 @@ window.FMX = window.FMX || {};
     }
   }
 
-  function route() {
-    var h = location.hash.replace(/^#/, '');
-    if (h === '/suggest') setTimeout(render, 40);
-  }
-
-  window.addEventListener('hashchange', route);
-  window.addEventListener('load', function () {
-    route();
-  });
+  FMX.pages.suggest = render;
+  if (location.hash.replace(/^#/, '') === '/suggest') render();
 })(window.FMX);

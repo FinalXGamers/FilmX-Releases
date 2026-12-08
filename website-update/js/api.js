@@ -69,6 +69,12 @@ function norm(m, kind) {
     Country: (m.production_countries || []).map(function (c) { return c.name; }).join(', '),
     BoxOffice: m.revenue ? '$' + m.revenue.toLocaleString() : '',
     totalSeasons: m.number_of_seasons || null,
+    nextRelease: m.next_episode_to_air && m.next_episode_to_air.air_date
+      ? m.next_episode_to_air.air_date
+      : m.release_date || m.first_air_date || '',
+    nextReleaseName: m.next_episode_to_air && m.next_episode_to_air.name
+      ? m.next_episode_to_air.name
+      : '',
     _tmdb: true
   };
 }
@@ -254,6 +260,29 @@ FMX.getMany = function (ids, limit) {
 };
 
 FMX.api = {
+  titleExtras: function (title, region) {
+    if (!title || !title.tmdbID || !hasKey()) return Promise.resolve({});
+    var kind = title.Type === 'series' ? 'tv' : 'movie';
+    var id = title.tmdbID;
+    return Promise.all([
+      tmdb(kind + '/' + id + '/videos').catch(function () { return { results: [] }; }),
+      tmdb(kind + '/' + id + '/recommendations', { page: 1 }).catch(function () { return { results: [] }; }),
+      tmdb(kind + '/' + id + '/watch/providers').catch(function () { return { results: {} }; })
+    ]).then(function (results) {
+      var videos = (results[0].results || []).filter(function (video) {
+        return video.site === 'YouTube' && (video.type === 'Trailer' || video.type === 'Teaser');
+      }).sort(function (a, b) { return Number(b.official) - Number(a.official); });
+      var providers = results[2].results || {};
+      return {
+        trailerUrl: videos.length ? 'https://www.youtube.com/watch?v=' +
+          encodeURIComponent(videos[0].key) : '',
+        recommendations: (results[1].results || []).map(function (item) {
+          return norm(item, kind);
+        }).filter(Boolean).slice(0, 8),
+        providers: providers[String(region || 'US').toUpperCase()] || null
+      };
+    });
+  },
   season: function (imdbId, season, showRuntime) {
     var parsed = FMX.parseSlug(imdbId);
     var resolve = parsed ? Promise.resolve({ tv_results: [{ id: parsed.id }] })

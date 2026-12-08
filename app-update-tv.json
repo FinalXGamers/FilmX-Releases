@@ -1,7 +1,7 @@
 {
-  "versionCode": 12,
-  "versionName": "1.0.11",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.11/FilmX-TV.apk",
-  "sha256": "5794dd8029d356286b510df2959ae511d527c1634d16ad8d17389b147c14f46a",
-  "releaseNotes": "- Fixes in-app feedback submissions.\n- Makes email optional for reviews and required for suggestions and bug reports."
+  "versionCode": 13,
+  "versionName": "1.0.12",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.12/FilmX-TV.apk",
+  "sha256": "8092045c02ebaee6b7172b39dea9531f537517a22ef550ec6c96f324c7baba23",
+  "releaseNotes": "- Opens the in-app feedback form with a single tap.\n- Adds title recommendations, trailers, and regional streaming listings.\n- Adds optional anonymous activity sharing, local collections, and release reminders."
 }

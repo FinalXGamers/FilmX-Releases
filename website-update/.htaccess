@@ -23,6 +23,6 @@ AddType application/vnd.android.package-archive .apk
   Require all denied
 </FilesMatch>
 
-<FilesMatch "^filmx-feedback-config(\.example)?\.php$">
+<FilesMatch "^filmx-(feedback|owner)-config(\.example)?\.php$">
   Require all denied
 </FilesMatch>

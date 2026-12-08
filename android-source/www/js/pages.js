@@ -102,6 +102,10 @@ pages.downloads = function (main) {
           '<span class="download-card__tag">ANDROID</span></div><h2>FilmX for Android</h2>' +
         '<p>Install the Android app on your phone or tablet.</p>' +
         '<a class="btn btn--pri" href="' + esc(FMX.CONFIG.androidDownload) + '" target="_blank" rel="noopener">' + icon('download', 16) + 'Download APK</a>' +
+        '<details class="download-help-steps"><summary>How to install on Android</summary><ol>' +
+          '<li>Download the APK, then open it from Downloads.</li>' +
+          '<li>If Android asks, allow your browser or file manager to install unknown apps.</li>' +
+          '<li>Return to the installer and tap Install.</li></ol></details>' +
         '<span class="download-card__note download-card__note--warning"><strong>Already have FilmX?</strong> Install over your current release. Very old builds signed with the previous debug key must be uninstalled first; uninstalling can erase local app data.</span>' +
         '<span class="download-card__note">Android 7.0 or later · APK installer</span>' +
       '</article>' +
@@ -109,7 +113,7 @@ pages.downloads = function (main) {
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">ANDROID TV</span></div><h2>FilmX for Android TV</h2>' +
         '<p>Install the TV edition on Xiaomi TV and other Android TV devices. Navigate with your remote.</p>' +
-        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.11/FilmX-TV.apk" target="_blank" rel="noopener">' +
+        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.12/FilmX-TV.apk" target="_blank" rel="noopener">' +
           icon('download', 16) + 'Download TV APK</a>' +
         '<span class="download-card__note download-card__note--warning"><strong>Already have FilmX TV?</strong> Install over your current release. Very old builds signed with the previous debug key must be uninstalled first; uninstalling can erase local app data.</span>' +
         '<div class="download-install-steps"><span><b>1</b>Download the APK to a USB drive.</span>' +
@@ -121,24 +125,33 @@ pages.downloads = function (main) {
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">WINDOWS</span></div><h2>FilmX for Windows</h2>' +
         '<p>Install FilmX as a desktop app with Start Menu and desktop shortcuts.</p>' +
-        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.3/FilmX-1.1.3-Windows-Setup.exe">' +
+        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.4/FilmX-1.1.4-Windows-Setup.exe">' +
           icon('download', 16) + 'Download Windows app</a>' +
+        '<details class="download-help-steps"><summary>How to install on Windows</summary><ol>' +
+          '<li>Open the downloaded setup file.</li><li>Follow the FilmX installer prompts.</li>' +
+          '<li>Launch FilmX from the Start Menu or desktop shortcut.</li></ol></details>' +
         '<span class="download-card__note">Windows 10 or later · 64-bit installer · Internet required</span>' +
       '</article>' +
       '<article class="download-card">' +
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">MACOS</span></div><h2>FilmX for Mac</h2>' +
         '<p>One universal disk image for Intel and Apple Silicon Macs.</p>' +
-        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.3/FilmX-1.1.3-macOS.dmg">' +
+        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.4/FilmX-1.1.4-macOS.dmg">' +
           icon('download', 16) + 'Download Mac app</a>' +
+        '<details class="download-help-steps"><summary>How to install on Mac</summary><ol>' +
+          '<li>Open the downloaded disk image.</li><li>Drag FilmX into Applications.</li>' +
+          '<li>Eject the disk image, then launch FilmX from Applications.</li></ol></details>' +
         '<span class="download-card__note">macOS 12 or later · Not signed/notarized; macOS may ask you to approve opening it</span>' +
       '</article>' +
       '<article class="download-card">' +
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">LINUX</span></div><h2>FilmX for Linux</h2>' +
         '<p>Run FilmX as a standalone AppImage on most 64-bit Linux distributions.</p>' +
-        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.3/FilmX-1.1.3-Linux.AppImage">' +
+        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.4/FilmX-1.1.4-Linux.AppImage">' +
           icon('download', 16) + 'Download Linux app</a>' +
+        '<details class="download-help-steps"><summary>How to install on Linux</summary><ol>' +
+          '<li>Download the AppImage file.</li><li>Allow it to run as a program in file Properties.</li>' +
+          '<li>Open the AppImage to launch FilmX.</li></ol></details>' +
         '<span class="download-card__note">64-bit AppImage · You may need to allow the file to run as an application</span>' +
       '</article>' +
       '<article class="download-card">' +
@@ -228,10 +241,15 @@ pages.detail = function (main, a) {
 
   return FMX.getTitle(id).then(function (d) {
     if (!d) { main.innerHTML = '<div class="wrap">' + U().emptyBox('Not found', 'This title is gone.') + '</div>'; return; }
+    FMX.trackActivity('title_open', d);
     var isTV = d.Type === 'series';
     var saved = FMX.watchlist.has(d.imdbID);
     var pr = FMX.progress.get(d.imdbID);
     var genres = (d.Genre || '').split(',').map(function (g) { return g.trim(); }).filter(Boolean);
+    var reminderDate = d.nextRelease || '';
+    var hasReminderDate = /^\d{4}-\d{2}-\d{2}$/.test(reminderDate) &&
+      reminderDate >= new Date().toISOString().slice(0, 10);
+    var hasReminder = FMX.reminders.has(d.imdbID);
 
     main.innerHTML = '<div class="wrap"><div class="dtl"><div><div class="dtl__poster">' +
       '<img src="' + esc(d.Poster && d.Poster !== 'N/A' ? d.Poster : U().coverOf(d)) + '" alt="' + esc(d.Title) + '"></div></div>' +
@@ -245,21 +263,126 @@ pages.detail = function (main, a) {
       '<a class="btn btn--pri btn--lg" href="#/watch/' + esc(d.imdbID) + '">' + icon('play', 15) + (pr ? 'Resume' : 'Watch now') + '</a>' +
       '<button class="btn btn--lg' + (saved ? ' btn--on' : '') + '" data-wl="' + esc(d.imdbID) + '">' +
       icon(saved ? 'check' : 'plus', 15) + (saved ? 'In watchlist' : 'Watchlist') + '</button>' +
-      '<button class="btn btn--lg" id="shareBtn">' + icon('share', 15) + 'Share</button></div></div></div>' +
+      '<button class="btn btn--lg" id="shareBtn">' + icon('share', 15) + 'Share</button>' +
+      (hasReminderDate ? '<button class="btn btn--lg' + (hasReminder ? ' btn--on' : '') +
+        '" id="reminderBtn">' + icon(hasReminder ? 'check' : 'plus', 15) +
+        (hasReminder ? 'Reminder set' : 'Remind me') + '</button>' : '') + '</div>' +
+      (d.Actors ? '<p class="dtl__plot"><strong>Cast:</strong> ' + esc(d.Actors) + '</p>' : '') +
+      '</div></div>' +
       '<div class="dtl__cols"><div>' +
+      '<section class="panel" style="margin-bottom:16px"><div class="panel__hd"><h3>Where to watch</h3>' +
+      '<label class="provider-region">Country <select id="providerRegion" aria-label="Streaming availability country">' +
+      '<option value="US">United States</option><option value="GB">United Kingdom</option>' +
+      '<option value="CA">Canada</option><option value="AU">Australia</option>' +
+      '<option value="IN">India</option><option value="NZ">New Zealand</option>' +
+      '</select></label></div><div class="panel__bd"><div id="providers" class="provider-list">' +
+      '<p class="small muted">Loading availability…</p></div>' +
+      '<p class="small muted">Availability is provided by JustWatch via TMDB and may change. FilmX links to the provider listings; subscriptions may be required.</p></div></section>' +
+      '<section class="panel" style="margin-bottom:16px"><div class="panel__hd"><h3>Trailer</h3></div>' +
+      '<div class="panel__bd" id="trailer"><p class="small muted">Looking for an official trailer…</p></div></section>' +
       (isTV ? '<div class="panel" style="margin-bottom:16px"><div class="panel__hd"><h3>Episodes</h3></div>' +
         '<div class="panel__bd" id="epPanel"></div></div>' : '') +
-      '<div class="panel"><div class="panel__hd"><h3>Similar titles</h3></div>' +
+      '<div class="panel"><div class="panel__hd"><h3>Recommended for you</h3></div>' +
       '<div class="panel__bd"><div class="grid" id="sim"></div></div></div></div>' +
       '<aside><div class="panel"><div class="panel__hd"><h3>Details</h3></div><div class="panel__bd">' +
       kv('Type', isTV ? 'TV show' : 'Movie') + kv('Released', d.Released) + kv('Language', d.Language) +
       kv('Country', d.Country) + kv('Director', d.Director) + kv('Box office', d.BoxOffice) +
       '</div></div></aside></div></div>';
 
+    var providerRegion = document.getElementById('providerRegion');
+    var preferredRegion = String(FMX.prefs.get('watchRegion') || 'US').toUpperCase();
+    if (providerRegion && Array.prototype.some.call(providerRegion.options, function (option) {
+      return option.value === preferredRegion;
+    })) providerRegion.value = preferredRegion;
+
     document.getElementById('shareBtn').onclick = function () {
       if (navigator.share) { navigator.share({ title: d.Title, url: location.href }).catch(function () {}); return; }
       navigator.clipboard.writeText(location.href).then(function () { U().toast('Link copied'); });
     };
+
+    var reminderButton = document.getElementById('reminderBtn');
+    if (reminderButton) reminderButton.onclick = function () {
+      if (FMX.reminders.has(d.imdbID)) {
+        FMX.reminders.remove(d.imdbID);
+        reminderButton.classList.remove('btn--on');
+        reminderButton.innerHTML = icon('plus', 15) + 'Remind me';
+        U().toast('Release reminder removed');
+        return;
+      }
+      var releaseLabel = isTV && d.nextReleaseName ? d.nextReleaseName : d.Title;
+      FMX.reminders.add({
+        id: d.imdbID,
+        title: d.Title,
+        releaseTitle: releaseLabel,
+        releaseDate: reminderDate,
+        type: d.Type
+      });
+      reminderButton.classList.add('btn--on');
+      reminderButton.innerHTML = icon('check', 15) + 'Reminder set';
+      U().toast('Release reminder saved on this device');
+    };
+
+    function renderExtras(extras) {
+      var providersBox = document.getElementById('providers');
+      var trailerBox = document.getElementById('trailer');
+      var providerData = extras.providers;
+      if (providersBox) {
+        var groups = providerData && providerData.link ? [
+          ['Stream', providerData.flatrate],
+          ['Free / with ads', providerData.free],
+          ['Rent', providerData.rent],
+          ['Buy', providerData.buy]
+        ].filter(function (group) { return group[1] && group[1].length; }) : [];
+        providersBox.innerHTML = groups.length
+          ? groups.map(function (group) {
+            return '<div class="provider-group"><h4>' + esc(group[0]) + '</h4><div class="chips">' +
+              group[1].map(function (provider) {
+                return '<span class="pill">' + esc(provider.provider_name) + '</span>';
+              }).join('') + '</div></div>';
+          }).join('') + '<a class="btn btn--secondary btn--sm" href="' +
+            esc(providerData.link) + '" target="_blank" rel="noopener noreferrer">See providers and details</a>'
+          : '<p class="small muted">No streaming listings found for this country.</p>';
+      }
+      if (trailerBox) trailerBox.innerHTML = extras.trailerUrl
+        ? '<a class="btn btn--secondary" href="' +
+          esc(extras.trailerUrl) +
+          '" target="_blank" rel="noopener noreferrer">' + icon('play', 14) + 'Watch official trailer on YouTube</a>'
+        : '<p class="small muted">No trailer is available.</p>';
+      var recommendations = document.getElementById('sim');
+      if (recommendations && extras.recommendations.length) {
+        recommendations.innerHTML = extras.recommendations.map(U().card).join('');
+      } else if (recommendations) {
+        FMX.discover({ type: d.Type, page: 1 }).then(function (result) {
+          if (!recommendations.isConnected) return;
+          var fallback = (result.results || []).filter(function (item) {
+            return item.tmdbID !== d.tmdbID;
+          }).slice(0, 6);
+          recommendations.innerHTML = fallback.length
+            ? fallback.map(U().card).join('')
+            : '<p class="small muted">No recommendations are available yet.</p>';
+        }).catch(function (error) {
+          console.warn('[FilmX] Could not load backup title recommendations:', error);
+          recommendations.innerHTML = '<p class="small muted">Recommendations are temporarily unavailable.</p>';
+        });
+      }
+    }
+
+    function loadExtras(region) {
+      if (!d.tmdbID || !FMX.api.titleExtras) return;
+      FMX.api.titleExtras(d, region).then(function (extras) {
+        if (document.getElementById('providerRegion') &&
+            document.getElementById('providerRegion').value === region) renderExtras(extras);
+      }).catch(function (error) {
+        console.warn('[FilmX] Title recommendations and watch options are unavailable:', error);
+        var providersBox = document.getElementById('providers');
+        if (providersBox) providersBox.innerHTML = '<p class="small muted">Watch options are temporarily unavailable.</p>';
+      });
+    }
+    if (providerRegion) providerRegion.onchange = function () {
+      FMX.prefs.set('watchRegion', providerRegion.value);
+      loadExtras(providerRegion.value);
+    };
+    loadExtras(providerRegion ? providerRegion.value : preferredRegion);
 
     if (isTV && d.tmdbID) {
       var panel = document.getElementById('epPanel');
@@ -291,14 +414,6 @@ pages.detail = function (main, a) {
       loadSeason(1);
     }
 
-    if (d.tmdbID) {
-      FMX.discover({ type: isTV ? 'series' : 'movie', page: 2 }).then(function (res) {
-        var sims = res.results.filter(function (x) { return x.tmdbID !== d.tmdbID; }).slice(0, 6);
-        var el = document.getElementById('sim');
-        if (el) el.innerHTML = sims.map(U().card).join('');
-      }).catch(function () {});
-    }
-
     document.title = d.Title + ' (' + (d.Year || '') + ') · FilmX';
   });
 };
@@ -322,6 +437,7 @@ pages.watch = function (main, a, q) {
       Poster: d.Poster, imdbRating: d.imdbRating, Runtime: d.Runtime,
       season: isTV ? season : null, episode: isTV ? episode : null
     });
+    FMX.trackActivity('play_click', d);
 
     var servers = FMX.CONFIG.servers.filter(function (s) { return s.need === 'tmdb' ? !!d.tmdbID : hasImdb; });
     if (!servers.length) servers = FMX.CONFIG.servers;
@@ -507,17 +623,90 @@ pages.watch = function (main, a, q) {
 
 pages.watchlist = function (main) {
   var items = FMX.watchlist.all();
-  if (!items.length) {
-    main.innerHTML = '<div class="wrap">' + U().emptyBox('Nothing saved yet', 'Tap the + on any poster to keep it here.') + '</div>';
-    return;
+  var collections = FMX.collections.all();
+  var selected = 'all';
+  var activeCollection = 'watch-later';
+
+  function renderWatchlist() {
+    var visible = items.filter(function (item) {
+      return selected === 'all' || item.collectionId === selected ||
+        (!item.collectionId && selected === 'watch-later');
+    });
+    var controls = '<div class="watchlist-tools"><label for="watchlistCollection">Collection</label>' +
+      '<select id="watchlistCollection"><option value="all">All saved titles</option>' +
+      collections.map(function (collection) {
+        return '<option value="' + esc(collection.id) + '">' + esc(collection.name) + '</option>';
+      }).join('') + '</select>' +
+      '<form id="newCollectionForm"><label for="newCollectionName">New list</label>' +
+      '<input id="newCollectionName" maxlength="32" placeholder="e.g. Movie night" required>' +
+      '<button class="btn btn--sm btn--secondary" type="submit">Create list</button></form></div>';
+    var cards = visible.map(function (item) {
+      var selectedCollection = item.collectionId || 'watch-later';
+      return '<div class="watchlist-entry">' + U().card(item) +
+        '<label class="watchlist-entry__collection">Save in <select data-collection-for="' +
+        esc(item.id) + '">' + collections.map(function (collection) {
+          return '<option value="' + esc(collection.id) + '"' +
+            (collection.id === selectedCollection ? ' selected' : '') + '>' +
+            esc(collection.name) + '</option>';
+        }).join('') + '</select></label></div>';
+    }).join('');
+    var selectedList = collections.filter(function (collection) { return collection.id === selected; })[0];
+    main.innerHTML = '<div class="wrap"><div class="sec__hd"><div><h1>Your watchlist</h1>' +
+      '<p class="sec__sub">' + FMX.plural(visible.length, 'saved title') +
+      (selectedList ? ' · ' + esc(selectedList.name) : '') + '</p></div>' +
+      (items.length ? '<button class="btn btn--sm btn--danger" id="clearWl">' +
+        icon('trash', 13) + 'Clear</button>' : '') + '</div>' + controls +
+      (selected !== 'all' && selected !== 'watch-later'
+        ? '<button class="btn btn--sm btn--ghost" id="deleteCollection" type="button">Delete this list</button>'
+        : '') +
+      (visible.length ? '<div class="grid">' + cards + '</div>'
+        : '<p class="small muted">No titles in this collection yet.</p>') + '</div>';
+
+    var collectionSelect = document.getElementById('watchlistCollection');
+    collectionSelect.value = selected;
+    collectionSelect.onchange = function () { selected = collectionSelect.value; renderWatchlist(); };
+    document.getElementById('newCollectionForm').onsubmit = function (event) {
+      event.preventDefault();
+      var name = document.getElementById('newCollectionName').value.trim();
+      var id = FMX.collections.add(name);
+      if (!id) { U().toast('Enter a name for the new list.'); return; }
+      collections = FMX.collections.all();
+      selected = id;
+      renderWatchlist();
+      U().toast('Collection created');
+    };
+    main.querySelectorAll('[data-collection-for]').forEach(function (select) {
+      select.onchange = function () {
+        FMX.watchlist.assign(select.getAttribute('data-collection-for'), select.value);
+        items = FMX.watchlist.all();
+        U().toast('Collection updated');
+      };
+    });
+    var clearButton = document.getElementById('clearWl');
+    if (clearButton) clearButton.onclick = function () {
+      U().confirm({
+        title: 'Clear your watchlist?',
+        message: 'Remove all saved titles from your collections on this device?',
+        confirmLabel: 'Clear watchlist',
+        danger: true
+      }).then(function (confirmed) {
+        if (!confirmed) return;
+        FMX.watchlist.clear();
+        items = [];
+        renderWatchlist();
+      });
+    };
+    var deleteButton = document.getElementById('deleteCollection');
+    if (deleteButton) deleteButton.onclick = function () {
+      FMX.collections.remove(selected);
+      collections = FMX.collections.all();
+      items = FMX.watchlist.all();
+      selected = 'all';
+      renderWatchlist();
+    };
   }
-  main.innerHTML = '<div class="wrap"><div class="sec__hd"><div><h1>Your watchlist</h1>' +
-    '<p class="sec__sub">' + FMX.plural(items.length, 'saved title') + '</p></div>' +
-    '<button class="btn btn--sm btn--danger" id="clearWl">' + icon('trash', 13) + 'Clear</button></div>' +
-    '<div class="grid">' + items.map(U().card).join('') + '</div></div>';
-  document.getElementById('clearWl').onclick = function () {
-    FMX.watchlist.clear(); U().toast('Watchlist cleared'); pages.watchlist(main);
-  };
+
+  renderWatchlist();
 };
 
 pages.continueWatching = function (main) {
@@ -629,6 +818,8 @@ pages.about = function (main) {
 pages.settings = function (main) {
   var history = FMX.recent.history();
   var totalSessions = history.reduce(function (sum, item) { return sum + (Number(item.plays) || 1); }, 0);
+  var reminders = FMX.reminders.all();
+  var dueReminders = FMX.reminders.due();
   var historyHTML = history.length ? history.map(function (item) {
     var type = item.Type === 'series' ? 'TV series' : 'Movie';
     return '<article class="settings-history__item"><div class="settings-history__icon" aria-hidden="true">' +
@@ -637,6 +828,15 @@ pages.settings = function (main) {
       '<p>' + esc(activityMeta(item)) + '</p></div>' +
       (item.id ? '<a class="btn btn--sm btn--ghost" href="#/title/' + esc(item.id) + '">Details</a>' : '') + '</article>';
   }).join('') : U().emptyBox('No viewing activity yet', 'Titles you open will appear here with their session count and most recent access time.');
+  var remindersHTML = reminders.length ? reminders.map(function (item) {
+    var message = item.releaseTitle && item.releaseTitle !== item.title
+      ? item.title + ' · ' + item.releaseTitle
+      : item.title;
+    return '<article class="settings-history__item"><div class="settings-history__body">' +
+      '<h3>' + esc(message) + '</h3><p>' + esc(item.releaseDate) + '</p></div>' +
+      '<a class="btn btn--sm btn--ghost" href="#/title/' + esc(item.id) + '">Details</a>' +
+      '<button class="btn btn--sm btn--ghost" type="button" data-remove-reminder="' + esc(item.id) + '">Remove</button></article>';
+  }).join('') : '<p class="small muted">No release reminders yet. Open an upcoming title and tap “Remind me”.</p>';
 
   main.innerHTML = '<div class="wrap settings-page"><header class="settings-hero">' +
     '<span class="settings-eyebrow">YOUR EXPERIENCE</span><h1>Settings</h1>' +
@@ -645,8 +845,22 @@ pages.settings = function (main) {
       '<section class="panel"><div class="panel__hd"><h2>Preferences</h2></div><div class="panel__bd">' +
         '<label class="switch" for="pTheme"><span>Dark theme</span><input type="checkbox" id="pTheme"></label>' +
         '<label class="switch" for="pRemember"><span>Use viewing activity in Continue Watching</span><input type="checkbox" id="pRemember"></label>' +
+        '<label class="switch" for="pShareUsage"><span>Share anonymous title activity to help FilmX improve</span><input type="checkbox" id="pShareUsage"></label>' +
+        '<p class="small muted">Opting in shares only title names and whether a title or Play page was opened. It does not identify you or confirm playback. This setting syncs nowhere and can be turned off anytime.</p>' +
+        '<label class="settings-region" for="pRegion">Streaming region<select id="pRegion">' +
+          '<option value="US">United States</option><option value="GB">United Kingdom</option>' +
+          '<option value="CA">Canada</option><option value="AU">Australia</option>' +
+          '<option value="IN">India</option><option value="NZ">New Zealand</option></select></label>' +
         '<p class="small muted">Viewing activity is stored on this device. External players may not provide exact playback position.</p>' +
       '</div></section>' +
+      '<section class="panel settings-history"><div class="panel__hd"><div><h2>Release reminders</h2>' +
+        '<p class="sec__sub">' + FMX.plural(reminders.length, 'saved reminder') + '</p></div>' +
+        '<button class="btn btn--sm btn--ghost" id="enableNotifications" type="button">Enable notifications</button></div>' +
+        '<div class="panel__bd">' +
+        (dueReminders.length ? '<p class="reminder-notice" role="status">' +
+          FMX.plural(dueReminders.length, 'release reminder') + ' due. Reminders are saved only on this device.</p>' : '') +
+        '<div class="settings-history__list" id="reminderList">' + remindersHTML + '</div>' +
+        '<p class="small muted">FilmX checks reminders when you open Settings. Browser notifications require permission and may not run while the app is closed.</p></div></section>' +
       '<section class="panel settings-history"><div class="panel__hd"><div><h2>Viewing history</h2>' +
         '<p class="sec__sub">' + FMX.plural(history.length, 'title') + ' · ' + FMX.plural(totalSessions, 'session') + '</p></div>' +
         '<button class="btn btn--sm btn--ghost" id="clearHistory"' + (history.length ? '' : ' disabled') + '>Clear history</button></div>' +
@@ -665,6 +879,66 @@ pages.settings = function (main) {
   var pr = document.getElementById('pRemember');
   pr.checked = !!FMX.prefs.get('rememberProgress');
   pr.onchange = function (e) { FMX.prefs.set('rememberProgress', e.target.checked); };
+
+  var shareUsage = document.getElementById('pShareUsage');
+  shareUsage.checked = !!FMX.prefs.get('shareUsage');
+  shareUsage.onchange = function (e) { FMX.prefs.set('shareUsage', e.target.checked); };
+
+  var regionSelect = document.getElementById('pRegion');
+  var currentRegion = String(FMX.prefs.get('watchRegion') || 'US').toUpperCase();
+  if (Array.prototype.some.call(regionSelect.options, function (option) { return option.value === currentRegion; })) {
+    regionSelect.value = currentRegion;
+  }
+  regionSelect.onchange = function (e) { FMX.prefs.set('watchRegion', e.target.value); };
+
+  var notificationButton = document.getElementById('enableNotifications');
+  notificationButton.disabled = !('Notification' in window);
+  notificationButton.onclick = function () {
+    if (!('Notification' in window)) {
+      U().toast('Notifications are unavailable in this browser.');
+      return;
+    }
+    Notification.requestPermission().then(function (permission) {
+      if (permission !== 'granted') {
+        U().toast('Notifications were not enabled.');
+        return;
+      }
+      if (dueReminders.length) {
+        dueReminders.forEach(function (item) {
+          new Notification('FilmX release reminder', {
+            body: item.releaseTitle && item.releaseTitle !== item.title
+              ? item.title + ' · ' + item.releaseTitle
+              : item.title
+          });
+        });
+        FMX.reminders.markNotified(dueReminders.map(function (item) { return item.id; }));
+        pages.settings(main);
+      } else {
+        U().toast('Notifications enabled. FilmX checks saved reminders when you open Settings.');
+      }
+    }).catch(function (error) {
+      console.warn('[FilmX] Notification permission request failed:', error);
+      U().toast('Could not enable notifications on this device.');
+    });
+  };
+
+  main.querySelectorAll('[data-remove-reminder]').forEach(function (button) {
+    button.onclick = function () {
+      FMX.reminders.remove(button.getAttribute('data-remove-reminder'));
+      pages.settings(main);
+    };
+  });
+
+  if ('Notification' in window && Notification.permission === 'granted' && dueReminders.length) {
+    dueReminders.forEach(function (item) {
+      new Notification('FilmX release reminder', {
+        body: item.releaseTitle && item.releaseTitle !== item.title
+          ? item.title + ' · ' + item.releaseTitle
+          : item.title
+      });
+    });
+    FMX.reminders.markNotified(dueReminders.map(function (item) { return item.id; }));
+  }
 
   var clearHistory = document.getElementById('clearHistory');
   clearHistory.onclick = function () {
