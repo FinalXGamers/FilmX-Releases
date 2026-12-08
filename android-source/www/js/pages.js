@@ -109,7 +109,7 @@ pages.downloads = function (main) {
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">ANDROID TV</span></div><h2>FilmX for Android TV</h2>' +
         '<p>Install the TV edition on Xiaomi TV and other Android TV devices. Navigate with your remote.</p>' +
-        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.10/FilmX-TV.apk" target="_blank" rel="noopener">' +
+        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.11/FilmX-TV.apk" target="_blank" rel="noopener">' +
           icon('download', 16) + 'Download TV APK</a>' +
         '<span class="download-card__note download-card__note--warning"><strong>Already have FilmX TV?</strong> Install over your current release. Very old builds signed with the previous debug key must be uninstalled first; uninstalling can erase local app data.</span>' +
         '<div class="download-install-steps"><span><b>1</b>Download the APK to a USB drive.</span>' +
@@ -121,7 +121,7 @@ pages.downloads = function (main) {
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">WINDOWS</span></div><h2>FilmX for Windows</h2>' +
         '<p>Install FilmX as a desktop app with Start Menu and desktop shortcuts.</p>' +
-        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.2/FilmX-1.1.2-Windows-Setup.exe">' +
+        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.3/FilmX-1.1.3-Windows-Setup.exe">' +
           icon('download', 16) + 'Download Windows app</a>' +
         '<span class="download-card__note">Windows 10 or later · 64-bit installer · Internet required</span>' +
       '</article>' +
@@ -129,7 +129,7 @@ pages.downloads = function (main) {
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">MACOS</span></div><h2>FilmX for Mac</h2>' +
         '<p>One universal disk image for Intel and Apple Silicon Macs.</p>' +
-        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.2/FilmX-1.1.2-macOS.dmg">' +
+        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.3/FilmX-1.1.3-macOS.dmg">' +
           icon('download', 16) + 'Download Mac app</a>' +
         '<span class="download-card__note">macOS 12 or later · Not signed/notarized; macOS may ask you to approve opening it</span>' +
       '</article>' +
@@ -137,7 +137,7 @@ pages.downloads = function (main) {
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">LINUX</span></div><h2>FilmX for Linux</h2>' +
         '<p>Run FilmX as a standalone AppImage on most 64-bit Linux distributions.</p>' +
-        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.2/FilmX-1.1.2-Linux.AppImage">' +
+        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.3/FilmX-1.1.3-Linux.AppImage">' +
           icon('download', 16) + 'Download Linux app</a>' +
         '<span class="download-card__note">64-bit AppImage · You may need to allow the file to run as an application</span>' +
       '</article>' +
@@ -615,7 +615,7 @@ pages.about = function (main) {
       '<section class="panel"><div class="panel__hd"><h2>Data and privacy</h2></div><div class="panel__bd">' +
         '<p>No account is required. Preferences, watchlist entries, and viewing activity are stored locally on the device and are not synchronized between devices.</p>' +
         '<p>Because playback occurs in external players, exact viewing duration or playback position may not be available to FilmX. Viewing history records the titles opened and the time of each session.</p>' +
-        '<p>When you submit feedback, your message is delivered to the FilmX support team for review. You may include an email if you would like a reply.</p>' +
+        '<p>When you submit feedback, your message is delivered to the FilmX support team for review. Email is required for suggestions and bug reports, and optional for reviews.</p>' +
         '<a class="btn btn--secondary" href="#/settings">Open Settings</a>' +
       '</div></section>' +
       '<section class="panel"><div class="panel__hd"><h2>Platforms and support</h2></div><div class="panel__bd">' +

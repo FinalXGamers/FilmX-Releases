@@ -1,7 +1,7 @@
 {
-  "versionCode": 11,
-  "versionName": "1.0.10",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.10/FilmX-TV.apk",
-  "sha256": "0dbd19b578aba51aa34d28ecc200f06b2e0b5e16481da3c2920cff1a8db8acad",
-  "releaseNotes": "- Makes in-app feedback submissions work reliably.\n- Makes reply email optional."
+  "versionCode": 12,
+  "versionName": "1.0.11",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.11/FilmX-TV.apk",
+  "sha256": "5794dd8029d356286b510df2959ae511d527c1634d16ad8d17389b147c14f46a",
+  "releaseNotes": "- Fixes in-app feedback submissions.\n- Makes email optional for reviews and required for suggestions and bug reports."
 }

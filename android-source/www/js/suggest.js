@@ -60,11 +60,12 @@ window.FMX = window.FMX || {};
             '<label class="sg__field"><span class="sg__lbl">Your name <small>Optional</small></span>' +
               '<input class="sg__in" id="sgName" maxlength="40" autocomplete="name" placeholder="Name or handle"></label>' +
           '</div>' +
-          '<label class="sg__field sg__email-field"><span class="sg__lbl">Reply email <small>Optional</small></span>' +
+          '<label class="sg__field sg__email-field"><span class="sg__lbl">Reply email ' +
+            '<i id="sgEmailRequired">*</i><small id="sgEmailOptional" hidden>Optional</small></span>' +
             '<span class="sg__email-wrap">' + FMX.icon('mail', 17) +
               '<input class="sg__in" id="sgEmail" type="email" maxlength="254" autocomplete="email" ' +
-                'placeholder="you@example.com"></span>' +
-            '<span class="sg__hint">Include an email only if you would like a reply.</span>' +
+                'placeholder="you@example.com" required></span>' +
+            '<span class="sg__hint">Email is required for suggestions and bug reports; it’s optional for reviews.</span>' +
           '</label>' +
           '<div class="sg__review" id="sgRatingWrap" hidden>' +
             '<label class="sg__field"><span class="sg__lbl">Your rating</span>' +
@@ -86,7 +87,7 @@ window.FMX = window.FMX || {};
         '<aside class="sg__aside"><section class="sg__support-card">' +
           '<div class="sg__support-icon">' + FMX.icon('shield', 21) + '</div>' +
           '<h2>Your message reaches the support team.</h2>' +
-          '<p>Your feedback is saved securely for the FilmX support team to review. If you include an email, a team member may contact you if further details are needed.</p>' +
+          '<p>Your feedback is saved securely for the FilmX support team to review. Email is required for suggestions and bug reports, and optional for reviews.</p>' +
         '</section><section class="sg__support-card sg__support-card--quiet">' +
           '<h3>What happens next?</h3><ol><li>We receive your feedback.</li>' +
             '<li>We review the details and investigate where appropriate.</li><li>If additional information is required, a team member may follow up by email.</li></ol>' +
@@ -101,12 +102,17 @@ window.FMX = window.FMX || {};
     var send = document.getElementById('sgSend');
     var msg = document.getElementById('sgMsg');
 
-    type.onchange = function () {
+    function updateTypeFields() {
       ratingWrap.hidden = type.value !== 'Review';
-    };
+      email.required = type.value !== 'Review';
+      document.getElementById('sgEmailRequired').hidden = !email.required;
+      document.getElementById('sgEmailOptional').hidden = email.required;
+    }
+    type.onchange = updateTypeFields;
     body.oninput = function () { count.textContent = body.value.length; };
     name.oninput = function () { name.classList.remove('bad'); };
     email.oninput = function () { email.classList.remove('bad'); };
+    updateTypeFields();
 
     var left = cooldownLeft();
     if (left) {
@@ -187,10 +193,13 @@ window.FMX = window.FMX || {};
     var email = emailEl.value.trim();
     var body = document.getElementById('sgBody').value.trim();
 
-    if (email && !emailEl.checkValidity()) {
+    var emailRequired = document.getElementById('sgType').value !== 'Review';
+    if ((emailRequired && !email) || (email && !emailEl.checkValidity())) {
       emailEl.classList.add('bad');
       emailEl.focus();
-      return say(msg, 'err', 'Enter a valid email address or leave the field blank.');
+      return say(msg, 'err', emailRequired
+        ? 'Enter a valid email address. Email is required for suggestions and bug reports.'
+        : 'Enter a valid email address or leave it blank.');
     }
     if (body.length < 5) {
       return say(msg, 'err', 'Please write at least 5 characters.');

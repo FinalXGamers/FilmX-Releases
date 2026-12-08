@@ -52,15 +52,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
       <p>Your message is submitted securely to the FilmX support team.</p>
       <form id="feedback-form">
         <label>What is this about?
-          <select name="type" required>
+          <select name="type" id="feedback-type" required>
             <option>Suggestion</option><option>Review</option><option>Bug report</option>
           </select>
         </label>
         <label>Your name (optional)
           <input name="name" maxlength="40" autocomplete="name">
         </label>
-        <label>Reply email (optional)
-          <input name="email" type="email" maxlength="254" autocomplete="email">
+        <label id="email-label">Reply email (required)
+          <input name="email" id="feedback-email" type="email" maxlength="254" autocomplete="email" required>
         </label>
         <label>Film or show (optional)
           <input name="title" maxlength="90">
@@ -86,10 +86,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         var button = document.getElementById('submit');
         var back = document.getElementById('back');
         var status = document.getElementById('status');
+        var type = document.getElementById('feedback-type');
+        var email = document.getElementById('feedback-email');
+        var emailLabel = document.getElementById('email-label');
         var historySteps = <?php echo $historySteps; ?>;
 
         back.addEventListener('click', function () {
           if (history.length > historySteps) history.go(-historySteps);
+        });
+
+        type.addEventListener('change', function () {
+          email.required = type.value !== 'Review';
+          emailLabel.firstChild.textContent = email.required ? 'Reply email (required)' : 'Reply email (optional)';
         });
 
         form.addEventListener('submit', async function (event) {
@@ -185,6 +193,7 @@ $length = function ($value) {
 
 if (!in_array($type, array('Review', 'Bug report', 'Suggestion'), true) ||
     $length($name) > 40 || $length($email) > 254 ||
+    ($type !== 'Review' && $email === '') ||
     ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) ||
     $length($title) > 90 || $length($message) < 5 || $length($message) > 1000) {
   respond(400, array('error' => 'Please check the feedback fields and try again.'));
