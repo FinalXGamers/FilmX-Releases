@@ -1,0 +1,8 @@
+{
+  "name": "finalxgamers/filmx-website",
+  "description": "FilmX website feedback email dependency",
+  "license": "proprietary",
+  "require": {
+    "phpmailer/phpmailer": "^7.4"
+  }
+}

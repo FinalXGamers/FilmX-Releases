@@ -1,0 +1,7 @@
+{
+  "name": "filmx-website-assets",
+  "private": true,
+  "devDependencies": {
+    "qrcode-generator": "2.0.4"
+  }
+}

@@ -191,6 +191,26 @@ var reminders = {
   clear: function () { write('reminders', []); emit('reminders', []); }
 };
 
+var hiddenRecommendations = {
+  all: function () {
+    var ids = read('hiddenRecommendations', []);
+    return Array.isArray(ids) ? ids.filter(function (id) { return typeof id === 'string'; }) : [];
+  },
+  has: function (id) { return hiddenRecommendations.all().indexOf(String(id)) !== -1; },
+  add: function (id) {
+    id = String(id || '');
+    if (!id || hiddenRecommendations.has(id)) return;
+    var ids = hiddenRecommendations.all();
+    ids.push(id);
+    write('hiddenRecommendations', ids);
+    emit('hiddenRecommendations', ids);
+  },
+  clear: function () {
+    write('hiddenRecommendations', []);
+    emit('hiddenRecommendations', []);
+  }
+};
+
 var subsStore = {
   get: function (id) { return read('subs:' + id, null); },
   set: function (id, payload) { return write('subs:' + id, payload); },
@@ -246,6 +266,7 @@ FMX.watchlist = watchlist;
 FMX.progress = progress;
 FMX.recent = recent;
 FMX.reminders = reminders;
+FMX.hiddenRecommendations = hiddenRecommendations;
 FMX.subsStore = subsStore;
 FMX.cache = cache;
 FMX.wipeAll = wipeAll;

@@ -115,8 +115,9 @@ function emptyBox(title, sub, ctaIcon, ctaHTML) {
 }
 
 /* ---------------- card ---------------- */
-function card(d) {
+function card(d, options) {
   if (!d) return '';
+  options = options || {};
   var id = d.imdbID || d.id;
   var saved = FMX.watchlist.has(id);
   var pr = FMX.progress.get(id);
@@ -147,6 +148,8 @@ function card(d) {
         icon(saved ? 'check' : 'plus', 14) + '</button>' +
       '<a class="ibtn" href="#/watch/' + esc(id) + '" title="Play" aria-label="Play">' + icon('play', 13) + '</a>' +
     '</div></div>' +
+    (options.recommendation ? '<button class="card__hide-rec" type="button" data-hide-recommendation="' +
+      esc(id) + '" aria-label="Not interested in ' + esc(d.Title) + '">Not interested</button>' : '') +
   '</article>';
 }
 function cardGrid(items) { return '<div class="grid">' + items.map(card).join('') + '</div>'; }

@@ -8,6 +8,27 @@ var pages = {};
 function kv(k, v) { return '<div class="kv"><span>' + esc(k) + '</span><span>' + esc(v || '—') + '</span></div>'; }
 function faq(q, a) { return '<details><summary>' + esc(q) + '</summary><div class="acc__bd">' + esc(a) + '</div></details>'; }
 function live() { return !!(FMX.TMDB_KEY && FMX.TMDB_KEY()); }
+function recommendationCards(items) {
+  return (items || []).filter(function (item) {
+    return item && !FMX.hiddenRecommendations.has(item.imdbID || item.id);
+  }).map(function (item) { return U().card(item, { recommendation: true }); }).join('');
+}
+function wireRecommendationHides(root) {
+  root.querySelectorAll('[data-hide-recommendation]').forEach(function (button) {
+    button.onclick = function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      FMX.hiddenRecommendations.add(button.getAttribute('data-hide-recommendation'));
+      var card = button.parentNode;
+      var grid = card.parentNode;
+      grid.removeChild(card);
+      if (!grid.querySelector('.card')) {
+        grid.innerHTML = '<p class="small muted">No more recommendations in this row.</p>';
+      }
+      U().toast('Recommendation hidden');
+    };
+  });
+}
 function ctxId(a) {
   if (a == null) return '';
   if (typeof a === 'object') {
@@ -24,7 +45,7 @@ pages.home = function (main) {
   var unmountHero = null;
 
   main.innerHTML = '<div class="wrap"><div id="heroSlot"></div><div id="contSlot"></div>' +
-    '<div id="recentSlot"></div><div id="rowSlot"></div>' +
+    '<div id="recentSlot"></div><div id="becauseSlot"></div><div id="rowSlot"></div>' +
     '<section class="sec"><div class="sec__hd"><div><h2>Browse by genre</h2>' +
     '<p class="sec__sub">jump straight to a mood</p></div></div>' +
     '<div class="chips chips--scroll"><a class="chip" href="#/movies">All movies</a>' +
@@ -53,7 +74,9 @@ pages.home = function (main) {
       ? function () { return FMX.trending(r.kind); }
       : function () { return FMX.discover({ type: r.kind, sort: r.mode === 'rating' ? 'rating' : 'default', recent: r.mode === 'recent' }); };
     run().then(function (res) {
-      var items = (res.results || []).slice(0, 12);
+      var items = (res.results || []).filter(function (item) {
+        return !FMX.hiddenRecommendations.has(item.imdbID || item.id);
+      }).slice(0, 12);
       el.innerHTML = items.length ? items.map(U().card).join('') : '<p class="small muted">Nothing to show.</p>';
     }).catch(function () { el.innerHTML = '<p class="small muted">Unavailable right now.</p>'; });
   });
@@ -88,10 +111,69 @@ pages.home = function (main) {
     });
   }
 
+  if (recentIds.length && FMX.api && FMX.api.titleRecommendations) {
+    Promise.all(recentIds.slice(0, 2).map(function (id) {
+      return FMX.getTitle(id).then(function (source) {
+        if (!source || !source.tmdbID) return null;
+        return FMX.api.titleRecommendations(source).then(function (items) {
+          return { source: source, items: items };
+        });
+      }).catch(function (error) {
+        console.warn('[FilmX] Could not load watch-based recommendations:', error);
+        return null;
+      });
+    })).then(function (groups) {
+      var slot = document.getElementById('becauseSlot');
+      if (!slot) return;
+      var sections = groups.filter(function (group) {
+        return group && group.items.some(function (item) {
+          return !FMX.hiddenRecommendations.has(item.imdbID || item.id);
+        });
+      }).map(function (group) {
+        var cards = recommendationCards(group.items);
+        if (!cards) return '';
+        return '<section class="sec"><div class="sec__hd"><div><h2>Because you watched ' +
+          esc(group.source.Title) + '</h2><p class="sec__sub">Similar titles picked from your recent plays</p></div></div>' +
+          '<div class="grid">' + cards + '</div></section>';
+      }).join('');
+      slot.innerHTML = sections;
+      wireRecommendationHides(slot);
+    });
+  }
+
   return function () { if (unmountHero) unmountHero(); };
 };
 
+function downloadQr(url, label) {
+  return '<div class="download-qr" data-download-qr="' + esc(url) + '" data-qr-label="' +
+    esc(label) + '"><span class="small muted">QR code loading…</span></div>';
+}
+
+function renderDownloadQrs(root) {
+  root.querySelectorAll('[data-download-qr]').forEach(function (container) {
+    if (typeof window.qrcode !== 'function') {
+      container.textContent = 'QR code unavailable';
+      return;
+    }
+    try {
+      var qr = window.qrcode(0, 'M');
+      qr.addData(container.getAttribute('data-download-qr'));
+      qr.make();
+      var label = container.getAttribute('data-qr-label');
+      container.innerHTML = qr.createSvgTag(3, 4)
+        .replace('<svg ', '<svg role="img" aria-label="' + esc(label) + '" ');
+    } catch (error) {
+      console.warn('[FilmX] Could not create a download QR code:', error);
+      container.textContent = 'QR code unavailable';
+    }
+  });
+}
+
 pages.downloads = function (main) {
+  var tvDownload = 'https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.13/FilmX-TV.apk';
+  var windowsDownload = 'https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.5/FilmX-1.1.5-Windows-Setup.exe';
+  var macDownload = 'https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.5/FilmX-1.1.5-macOS.dmg';
+  var linuxDownload = 'https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.5/FilmX-1.1.5-Linux.AppImage';
   main.innerHTML = '<div class="wrap downloads-page">' +
     '<header class="downloads-hero"><span class="downloads-eyebrow">FILMX EVERYWHERE</span>' +
       '<h1>FilmX, on your screen</h1>' +
@@ -102,6 +184,7 @@ pages.downloads = function (main) {
           '<span class="download-card__tag">ANDROID</span></div><h2>FilmX for Android</h2>' +
         '<p>Install the Android app on your phone or tablet.</p>' +
         '<a class="btn btn--pri" href="' + esc(FMX.CONFIG.androidDownload) + '" target="_blank" rel="noopener">' + icon('download', 16) + 'Download APK</a>' +
+        downloadQr(FMX.CONFIG.androidDownload, 'Android FilmX APK download') +
         '<details class="download-help-steps"><summary>How to install on Android</summary><ol>' +
           '<li>Download the APK, then open it from Downloads.</li>' +
           '<li>If Android asks, allow your browser or file manager to install unknown apps.</li>' +
@@ -113,8 +196,9 @@ pages.downloads = function (main) {
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">ANDROID TV</span></div><h2>FilmX for Android TV</h2>' +
         '<p>Install the TV edition on Xiaomi TV and other Android TV devices. Navigate with your remote.</p>' +
-        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.12/FilmX-TV.apk" target="_blank" rel="noopener">' +
+        '<a class="btn btn--secondary" href="' + esc(tvDownload) + '" target="_blank" rel="noopener">' +
           icon('download', 16) + 'Download TV APK</a>' +
+        downloadQr(tvDownload, 'Android TV FilmX APK download') +
         '<span class="download-card__note download-card__note--warning"><strong>Already have FilmX TV?</strong> Install over your current release. Very old builds signed with the previous debug key must be uninstalled first; uninstalling can erase local app data.</span>' +
         '<div class="download-install-steps"><span><b>1</b>Download the APK to a USB drive.</span>' +
           '<span><b>2</b>Open it with File Manager on your TV.</span>' +
@@ -125,8 +209,9 @@ pages.downloads = function (main) {
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">WINDOWS</span></div><h2>FilmX for Windows</h2>' +
         '<p>Install FilmX as a desktop app with Start Menu and desktop shortcuts.</p>' +
-        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.4/FilmX-1.1.4-Windows-Setup.exe">' +
+        '<a class="btn btn--secondary" href="' + esc(windowsDownload) + '">' +
           icon('download', 16) + 'Download Windows app</a>' +
+        downloadQr(windowsDownload, 'Windows FilmX installer download') +
         '<details class="download-help-steps"><summary>How to install on Windows</summary><ol>' +
           '<li>Open the downloaded setup file.</li><li>Follow the FilmX installer prompts.</li>' +
           '<li>Launch FilmX from the Start Menu or desktop shortcut.</li></ol></details>' +
@@ -136,8 +221,9 @@ pages.downloads = function (main) {
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">MACOS</span></div><h2>FilmX for Mac</h2>' +
         '<p>One universal disk image for Intel and Apple Silicon Macs.</p>' +
-        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.4/FilmX-1.1.4-macOS.dmg">' +
+        '<a class="btn btn--secondary" href="' + esc(macDownload) + '">' +
           icon('download', 16) + 'Download Mac app</a>' +
+        downloadQr(macDownload, 'macOS FilmX installer download') +
         '<details class="download-help-steps"><summary>How to install on Mac</summary><ol>' +
           '<li>Open the downloaded disk image.</li><li>Drag FilmX into Applications.</li>' +
           '<li>Eject the disk image, then launch FilmX from Applications.</li></ol></details>' +
@@ -147,8 +233,9 @@ pages.downloads = function (main) {
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">LINUX</span></div><h2>FilmX for Linux</h2>' +
         '<p>Run FilmX as a standalone AppImage on most 64-bit Linux distributions.</p>' +
-        '<a class="btn btn--secondary" href="https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.4/FilmX-1.1.4-Linux.AppImage">' +
+        '<a class="btn btn--secondary" href="' + esc(linuxDownload) + '">' +
           icon('download', 16) + 'Download Linux app</a>' +
+        downloadQr(linuxDownload, 'Linux FilmX installer download') +
         '<details class="download-help-steps"><summary>How to install on Linux</summary><ol>' +
           '<li>Download the AppImage file.</li><li>Allow it to run as a program in file Properties.</li>' +
           '<li>Open the AppImage to launch FilmX.</li></ol></details>' +
@@ -161,6 +248,7 @@ pages.downloads = function (main) {
         '<div class="download-install-steps"><span><b>1</b>Open FilmX in Safari.</span>' +
           '<span><b>2</b>Tap Share, then <b>Add to Home Screen</b>.</span></div>' +
         '<a class="btn btn--secondary" href="/">Open FilmX</a>' +
+        downloadQr('https://filmx.is-best.net/', 'Open FilmX on iPhone or iPad') +
         '<span class="download-card__note">Web app install · No IPA or App Store version is published</span>' +
       '</article>' +
     '</section>' +
@@ -169,6 +257,7 @@ pages.downloads = function (main) {
       '<a class="btn btn--secondary" href="#/suggest">Contact FilmX support</a></section>' +
       '<p class="download-card__note" style="text-align:center"><a href="https://github.com/FinalXGamers/FilmX-Releases/releases" target="_blank" rel="noopener">View previous versions and all releases on GitHub</a></p>' +
     '</div>';
+  renderDownloadQrs(main);
 };
 
 pages.browse = function (main, opts) {
@@ -256,7 +345,8 @@ pages.detail = function (main, a) {
       '<div><h1>' + esc(d.Title) + '</h1>' +
       '<div class="dtl__meta"><span>' + esc(d.Year || '') + '</span>' +
       (d.Runtime ? '<span class="pill">' + esc(d.Runtime) + '</span>' : '') +
-      (d.imdbRating ? '<span class="dtl__score">' + icon('star', 12) + esc(d.imdbRating) + ' / 10</span>' : '') + '</div>' +
+      (d.imdbRating ? '<span class="dtl__score">' + icon('star', 12) + esc(d.imdbRating) + ' / 10</span>' : '') +
+      '<span class="pill" id="contentRating" hidden></span></div>' +
       '<div class="chips">' + genres.map(function (g) { return '<span class="pill">' + esc(g) + '</span>'; }).join('') + '</div>' +
       '<p class="dtl__plot">' + esc(d.Plot || 'No synopsis yet.') + '</p>' +
       '<div class="dtl__acts">' +
@@ -282,7 +372,7 @@ pages.detail = function (main, a) {
       '<div class="panel__bd" id="trailer"><p class="small muted">Looking for an official trailer…</p></div></section>' +
       (isTV ? '<div class="panel" style="margin-bottom:16px"><div class="panel__hd"><h3>Episodes</h3></div>' +
         '<div class="panel__bd" id="epPanel"></div></div>' : '') +
-      '<div class="panel"><div class="panel__hd"><h3>Recommended for you</h3></div>' +
+      '<div class="panel"><div class="panel__hd"><h3>Similar titles</h3></div>' +
       '<div class="panel__bd"><div class="grid" id="sim"></div></div></div></div>' +
       '<aside><div class="panel"><div class="panel__hd"><h3>Details</h3></div><div class="panel__bd">' +
       kv('Type', isTV ? 'TV show' : 'Movie') + kv('Released', d.Released) + kv('Language', d.Language) +
@@ -325,7 +415,12 @@ pages.detail = function (main, a) {
     function renderExtras(extras) {
       var providersBox = document.getElementById('providers');
       var trailerBox = document.getElementById('trailer');
+      var contentRating = document.getElementById('contentRating');
       var providerData = extras.providers;
+      if (contentRating) {
+        contentRating.hidden = !extras.contentRating;
+        contentRating.textContent = extras.contentRating ? 'Rated ' + extras.contentRating : '';
+      }
       if (providersBox) {
         var groups = providerData && providerData.link ? [
           ['Stream', providerData.flatrate],
@@ -350,16 +445,18 @@ pages.detail = function (main, a) {
         : '<p class="small muted">No trailer is available.</p>';
       var recommendations = document.getElementById('sim');
       if (recommendations && extras.recommendations.length) {
-        recommendations.innerHTML = extras.recommendations.map(U().card).join('');
+        recommendations.innerHTML = recommendationCards(extras.recommendations) ||
+          '<p class="small muted">No recommendations match your preferences.</p>';
+        wireRecommendationHides(recommendations);
       } else if (recommendations) {
         FMX.discover({ type: d.Type, page: 1 }).then(function (result) {
           if (!recommendations.isConnected) return;
           var fallback = (result.results || []).filter(function (item) {
             return item.tmdbID !== d.tmdbID;
           }).slice(0, 6);
-          recommendations.innerHTML = fallback.length
-            ? fallback.map(U().card).join('')
-            : '<p class="small muted">No recommendations are available yet.</p>';
+          recommendations.innerHTML = recommendationCards(fallback) ||
+            '<p class="small muted">No recommendations match your preferences.</p>';
+          wireRecommendationHides(recommendations);
         }).catch(function (error) {
           console.warn('[FilmX] Could not load backup title recommendations:', error);
           recommendations.innerHTML = '<p class="small muted">Recommendations are temporarily unavailable.</p>';
@@ -820,6 +917,7 @@ pages.settings = function (main) {
   var totalSessions = history.reduce(function (sum, item) { return sum + (Number(item.plays) || 1); }, 0);
   var reminders = FMX.reminders.all();
   var dueReminders = FMX.reminders.due();
+  var hiddenRecommendations = FMX.hiddenRecommendations.all();
   var historyHTML = history.length ? history.map(function (item) {
     var type = item.Type === 'series' ? 'TV series' : 'Movie';
     return '<article class="settings-history__item"><div class="settings-history__icon" aria-hidden="true">' +
@@ -852,6 +950,12 @@ pages.settings = function (main) {
           '<option value="CA">Canada</option><option value="AU">Australia</option>' +
           '<option value="IN">India</option><option value="NZ">New Zealand</option></select></label>' +
         '<p class="small muted">Viewing activity is stored on this device. External players may not provide exact playback position.</p>' +
+      '</div></section>' +
+      '<section class="panel"><div class="panel__hd"><h2>Recommendations</h2></div><div class="panel__bd">' +
+        '<p class="small muted">' + FMX.plural(hiddenRecommendations.length, 'hidden title') +
+        ' will be left out of FilmX recommendations on this device.</p>' +
+        '<button class="btn btn--sm btn--ghost" id="clearHiddenRecommendations"' +
+          (hiddenRecommendations.length ? '' : ' disabled') + '>Show hidden titles again</button>' +
       '</div></section>' +
       '<section class="panel settings-history"><div class="panel__hd"><div><h2>Release reminders</h2>' +
         '<p class="sec__sub">' + FMX.plural(reminders.length, 'saved reminder') + '</p></div>' +
@@ -890,6 +994,13 @@ pages.settings = function (main) {
     regionSelect.value = currentRegion;
   }
   regionSelect.onchange = function (e) { FMX.prefs.set('watchRegion', e.target.value); };
+
+  var clearHiddenRecommendations = document.getElementById('clearHiddenRecommendations');
+  clearHiddenRecommendations.onclick = function () {
+    FMX.hiddenRecommendations.clear();
+    U().toast('Hidden titles restored to recommendations');
+    pages.settings(main);
+  };
 
   var notificationButton = document.getElementById('enableNotifications');
   notificationButton.disabled = !('Notification' in window);

@@ -16,6 +16,63 @@ function releaseRateLock($rateFile) {
   }
 }
 
+function sendFeedbackAutoReply($config, $type, $name, $email) {
+  $autoloadPath = __DIR__ . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'autoload.php';
+  if (!is_file($autoloadPath) || !is_readable($autoloadPath)) {
+    error_log('FilmX feedback auto-reply could not load PHPMailer.');
+    return false;
+  }
+
+  $requiredSettings = array('smtpHost', 'smtpPort', 'smtpUsername', 'smtpPassword', 'smtpFromEmail', 'smtpFromName');
+  foreach ($requiredSettings as $setting) {
+    if (!isset($config[$setting]) || trim((string)$config[$setting]) === '') {
+      error_log('FilmX feedback auto-reply is missing SMTP configuration: ' . $setting);
+      return false;
+    }
+  }
+  if (!filter_var($config['smtpFromEmail'], FILTER_VALIDATE_EMAIL) ||
+      !filter_var($config['smtpUsername'], FILTER_VALIDATE_EMAIL) ||
+      !isset($config['autoReplyTemplates']) || !is_array($config['autoReplyTemplates']) ||
+      !isset($config['autoReplyTemplates'][$type])) {
+    error_log('FilmX feedback auto-reply configuration is invalid.');
+    return false;
+  }
+
+  require_once $autoloadPath;
+  if (!class_exists('\PHPMailer\PHPMailer\PHPMailer')) {
+    error_log('FilmX feedback auto-reply could not initialize PHPMailer.');
+    return false;
+  }
+
+  $messageName = $name !== '' ? $name : 'there';
+  $subjectByType = array(
+    'Review' => 'Thanks for your FilmX review',
+    'Suggestion' => 'Thanks for your FilmX suggestion',
+    'Bug report' => 'We received your FilmX bug report'
+  );
+  try {
+    $mailer = new \PHPMailer\PHPMailer\PHPMailer(true);
+    $mailer->isSMTP();
+    $mailer->Host = trim((string)$config['smtpHost']);
+    $mailer->SMTPAuth = true;
+    $mailer->Username = trim((string)$config['smtpUsername']);
+    $mailer->Password = preg_replace('/\s+/', '', (string)$config['smtpPassword']);
+    $mailer->SMTPSecure = \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+    $mailer->Port = (int)$config['smtpPort'];
+    $mailer->CharSet = 'UTF-8';
+    $mailer->setFrom(trim((string)$config['smtpFromEmail']), trim((string)$config['smtpFromName']));
+    $mailer->addAddress($email, $name);
+    $mailer->Subject = $subjectByType[$type];
+    $mailer->isHTML(false);
+    $mailer->Body = str_replace('[Name]', $messageName, (string)$config['autoReplyTemplates'][$type]);
+    return $mailer->send();
+  } catch (\PHPMailer\PHPMailer\Exception $exception) {
+    error_log('FilmX feedback auto-reply failed: ' .
+      (isset($mailer) ? $mailer->ErrorInfo : $exception->getMessage()));
+    return false;
+  }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   $historySteps = isset($_GET['i']) && $_GET['i'] === '1' ? 2 : 1;
   header('Content-Type: text/html; charset=utf-8');
@@ -118,6 +175,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
       select { cursor: pointer; }
       textarea { min-height: 150px; resize: vertical; line-height: 1.55; }
       .message-hint { margin-top: -10px; color: #7f899e; font-size: .73rem; }
+      .email-hint { margin: -10px 0 0; color: #7f899e; font-size: .73rem; line-height: 1.45; }
       .form-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 2px; }
       button {
         min-height: 44px;
@@ -191,6 +249,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
           <span class="field-label">Reply email <small id="email-required" class="required">Required</small><small id="email-optional" hidden>Optional for reviews</small></span>
           <input name="email" id="feedback-email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required>
         </label>
+        <p class="email-hint">If you provide an email, we’ll send an automatic acknowledgement about this feedback.</p>
         <div class="review-fields" id="review-fields" hidden>
           <label class="field" for="feedback-title"><span class="field-label">Film or show <small>Optional</small></span>
             <input name="title" id="feedback-title" maxlength="90" placeholder="What did you watch?">
@@ -447,4 +506,5 @@ rewind($rateFile);
 fwrite($rateFile, (string)time());
 fflush($rateFile);
 releaseRateLock($rateFile);
-respond(200, array('ok' => true));
+$autoReplySent = $email !== '' ? sendFeedbackAutoReply($feedbackConfig, $type, $name, $email) : false;
+respond(200, array('ok' => true, 'autoReplySent' => $autoReplySent));

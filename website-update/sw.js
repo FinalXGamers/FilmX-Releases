@@ -1,9 +1,9 @@
-const VERSION = 'fmx-v36';
+const VERSION = 'fmx-v37';
 
 const CORE = [
   './', 'index.html', 'css/style.css',
   'manifest.json',
-  'js/data.js', 'js/util.js', 'js/store.js', 'js/api.js', 'js/subs.js',
+  'js/data.js', 'js/util.js', 'js/store.js', 'js/api.js', 'js/qrcode-generator.js', 'js/subs.js',
   'js/ui.js', 'js/pages.js', 'js/app.js', 'js/brand.js', 'js/suggest.js',
   'assets/logo.svg', 'assets/logo-mark.svg'
 ];

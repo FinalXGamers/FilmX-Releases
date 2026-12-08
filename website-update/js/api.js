@@ -260,26 +260,51 @@ FMX.getMany = function (ids, limit) {
 };
 
 FMX.api = {
+  titleRecommendations: function (title) {
+    if (!title || !title.tmdbID || !hasKey()) return Promise.resolve([]);
+    var kind = title.Type === 'series' ? 'tv' : 'movie';
+    return tmdb(kind + '/' + title.tmdbID + '/recommendations', { page: 1 })
+      .then(function (result) {
+        return (result.results || []).map(function (item) { return norm(item, kind); })
+          .filter(Boolean).slice(0, 8);
+      });
+  },
   titleExtras: function (title, region) {
     if (!title || !title.tmdbID || !hasKey()) return Promise.resolve({});
     var kind = title.Type === 'series' ? 'tv' : 'movie';
     var id = title.tmdbID;
+    var ratingPath = kind === 'tv' ? 'tv/' + id + '/content_ratings' : 'movie/' + id + '/release_dates';
     return Promise.all([
       tmdb(kind + '/' + id + '/videos').catch(function () { return { results: [] }; }),
       tmdb(kind + '/' + id + '/recommendations', { page: 1 }).catch(function () { return { results: [] }; }),
-      tmdb(kind + '/' + id + '/watch/providers').catch(function () { return { results: {} }; })
+      tmdb(kind + '/' + id + '/watch/providers').catch(function () { return { results: {} }; }),
+      tmdb(ratingPath).catch(function () { return { results: [] }; })
     ]).then(function (results) {
       var videos = (results[0].results || []).filter(function (video) {
         return video.site === 'YouTube' && (video.type === 'Trailer' || video.type === 'Teaser');
       }).sort(function (a, b) { return Number(b.official) - Number(a.official); });
       var providers = results[2].results || {};
+      var country = String(region || 'US').toUpperCase();
+      var ratingCountry = (results[3].results || []).filter(function (item) {
+        return item.iso_3166_1 === country;
+      })[0];
+      var contentRating = '';
+      if (ratingCountry && kind === 'tv') {
+        contentRating = ratingCountry.rating || '';
+      } else if (ratingCountry && ratingCountry.release_dates) {
+        var certifiedRelease = ratingCountry.release_dates.filter(function (release) {
+          return !!release.certification;
+        })[0];
+        contentRating = certifiedRelease ? certifiedRelease.certification : '';
+      }
       return {
         trailerUrl: videos.length ? 'https://www.youtube.com/watch?v=' +
           encodeURIComponent(videos[0].key) : '',
         recommendations: (results[1].results || []).map(function (item) {
           return norm(item, kind);
         }).filter(Boolean).slice(0, 8),
-        providers: providers[String(region || 'US').toUpperCase()] || null
+        providers: providers[country] || null,
+        contentRating: contentRating
       };
     });
   },

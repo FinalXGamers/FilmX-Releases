@@ -400,6 +400,11 @@ details[open] summary::after{content:'–'}
 .download-card h2{font-size:17px}
 .download-card>p{min-height:44px;margin:9px 0 16px;color:var(--muted);font-size:13px;line-height:1.55}
 .download-card .btn{min-height:42px}
+.download-qr{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:9px;
+  border:1px solid var(--line);border-radius:11px;background:var(--surface-2);color:var(--muted);
+  font-size:11px;line-height:1.4}
+.download-qr svg{display:block;width:82px;height:82px;flex:0 0 82px;padding:4px;border-radius:6px;background:#fff}
+.download-qr svg path{shape-rendering:crispEdges}
 .download-card__note{display:block;margin-top:12px;color:var(--dim);font-size:10.5px;line-height:1.5}
 .download-card__note--warning{padding:9px 10px;border:1px solid rgba(245,196,81,.3);border-radius:8px;
   background:rgba(245,196,81,.08);color:#f2cf85}
@@ -413,6 +418,10 @@ details[open] summary::after{content:'–'}
 .download-help h2{font-size:14px}
 .download-help p{margin-top:3px;color:var(--muted);font-size:12px}
 .download-help .btn{flex:0 0 auto;min-height:40px}
+.card__hide-rec{position:absolute;z-index:3;top:7px;right:7px;min-height:26px;padding:4px 7px;
+  border:1px solid rgba(255,255,255,.2);border-radius:7px;background:rgba(9,11,18,.88);
+  color:#fff;font-size:9px;line-height:1;cursor:pointer}
+.card__hide-rec:hover{background:#302853;border-color:rgba(124,92,255,.7)}
 
 @media (max-width:1000px){#hdr .burger{display:inline-flex!important}}
 #hdr input:not(#fxSearch){display:none!important}
