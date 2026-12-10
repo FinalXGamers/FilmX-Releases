@@ -1,7 +1,7 @@
 {
-  "versionCode": 33,
-  "versionName": "1.10.4",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/v1.10.4/FilmX.apk",
-  "sha256": "fdf1149b4b72b0d9e67058451762cc43b202acb166ca4e83a0b642501cada90c",
-  "releaseNotes": "- Adds personalized Because you watched recommendations and lets you hide titles.\n- Adds regional content ratings and QR codes with device-specific install help.\n- Sends feedback acknowledgement emails when an email address is provided."
+  "versionCode": 34,
+  "versionName": "1.10.5",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/v1.10.5/FilmX.apk",
+  "sha256": "8d02156622c81b376cb2e2e840b7a467f128cdad4eaace51e4f944ac6efce477",
+  "releaseNotes": "- Refreshes the FilmX website and Android experience.\n- Improves recovery on title pages when no configured playback server is available."
 }

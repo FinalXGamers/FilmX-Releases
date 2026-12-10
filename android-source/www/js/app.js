@@ -102,7 +102,7 @@ function renderFooter() {
   '</div>' +
   '<div class="ftr__bot">' +
     '<span>&copy; ' + new Date().getFullYear() + ' ' + esc(FMX.CONFIG.site) + '</span>' +
-    '<span>Metadata via OMDb &middot; video embedded from third-party players</span>' +
+    '<span>Metadata via OMDb &middot; trailers and watch options via third parties</span>' +
   '</div></div>';
 }
 

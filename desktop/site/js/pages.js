@@ -538,6 +538,17 @@ pages.watch = function (main, a, q) {
 
     var servers = FMX.CONFIG.servers.filter(function (s) { return s.need === 'tmdb' ? !!d.tmdbID : hasImdb; });
     if (!servers.length) servers = FMX.CONFIG.servers;
+    if (!servers.length) {
+      main.innerHTML = '<div class="wrap">' +
+        '<a class="btn btn--ghost btn--sm" href="#/title/' + esc(d.imdbID) + '" style="margin-bottom:14px">' +
+        icon('back', 14) + 'Back</a>' +
+        '<div class="panel"><div class="panel__bd"><h1>' + esc(d.Title) + '</h1>' +
+        '<p class="muted">Embedded playback is unavailable. Open the title details to find licensed viewing options.</p>' +
+        '<a class="btn btn--secondary" href="#/title/' + esc(d.imdbID) + '">View legal watch options</a>' +
+        '</div></div></div>';
+      document.title = d.Title + ' · FilmX';
+      return;
+    }
 
     var server = servers.filter(function (s) { return s.id === FMX.prefs.get('server'); })[0] || servers[0];
     var retried = false, loadTimer = null;
@@ -896,7 +907,7 @@ pages.about = function (main) {
     '<div class="settings-grid">' +
       '<section class="panel"><div class="panel__hd"><h2>Service overview</h2></div><div class="panel__bd">' +
         '<p>FilmX helps users explore films and television series, review title information, maintain a personal watchlist, and open available playback providers.</p>' +
-        '<p>Catalog details, ratings, and artwork are supplied by public movie and television databases. Video playback is provided through external player services and is subject to their availability and terms.</p>' +
+        '<p>Catalog details, ratings, and artwork are supplied by public movie and television databases. FilmX links to external viewing providers and official trailers; it does not host full-title video streams.</p>' +
       '</div></section>' +
       '<section class="panel"><div class="panel__hd"><h2>Data and privacy</h2></div><div class="panel__bd">' +
         '<p>No account is required. Preferences, watchlist entries, and viewing activity are stored locally on the device and are not synchronized between devices.</p>' +

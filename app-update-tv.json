@@ -1,7 +1,7 @@
 {
-  "versionCode": 14,
-  "versionName": "1.0.13",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.13/FilmX-TV.apk",
-  "sha256": "b1fdd14c855de1ff5207ab0ad744eafa1d9d417e45eb4fa0c5ae56ba6bda808b",
-  "releaseNotes": "- Adds personalized Because you watched recommendations and lets you hide titles.\n- Adds regional content ratings and QR codes with device-specific install help.\n- Sends feedback acknowledgement emails when an email address is provided."
+  "versionCode": 15,
+  "versionName": "1.0.14",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.14/FilmX-TV.apk",
+  "sha256": "e35494153752a4a323c9952153ee5143dbac5ff0cfa0bef2e17b71dcbc8d3c84",
+  "releaseNotes": "- Refreshes the FilmX website and Android TV experience.\n- Improves recovery on title pages when no configured playback server is available."
 }
