@@ -6,7 +6,7 @@ use tauri::{
 };
 use url::Url;
 
-const FILMX_ORIGIN: &str = "https://filmx.is-best.net";
+const FILMX_ORIGIN: &str = "https://filmx.great-site.net";
 
 #[cfg(target_os = "windows")]
 const PLATFORM: &str = "win32";

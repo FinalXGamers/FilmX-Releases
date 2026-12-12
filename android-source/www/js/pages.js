@@ -248,7 +248,7 @@ pages.downloads = function (main) {
         '<div class="download-install-steps"><span><b>1</b>Open FilmX in Safari.</span>' +
           '<span><b>2</b>Tap Share, then <b>Add to Home Screen</b>.</span></div>' +
         '<a class="btn btn--secondary" href="/">Open FilmX</a>' +
-        downloadQr('https://filmx.is-best.net/', 'Open FilmX on iPhone or iPad') +
+        downloadQr('https://filmx.great-site.net/', 'Open FilmX on iPhone or iPad') +
         '<span class="download-card__note">Web app install · No IPA or App Store version is published</span>' +
       '</article>' +
     '</section>' +

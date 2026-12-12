@@ -1,7 +1,7 @@
 {
-  "versionCode": 15,
-  "versionName": "1.0.14",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.14/FilmX-TV.apk",
-  "sha256": "e35494153752a4a323c9952153ee5143dbac5ff0cfa0bef2e17b71dcbc8d3c84",
-  "releaseNotes": "- Refreshes the FilmX website and Android TV experience.\n- Improves recovery on title pages when no configured playback server is available."
+  "versionCode": 16,
+  "versionName": "1.0.15",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.15/FilmX-TV.apk",
+  "sha256": "93674E4930E70B21C04E1ACC3326ECB0218851B9D0CEF1E2F4DF59CCF24D1F8C",
+  "releaseNotes": "- Updates the feedback service to filmx.great-site.net.\n- Refreshes the FilmX website and Android TV experience."
 }

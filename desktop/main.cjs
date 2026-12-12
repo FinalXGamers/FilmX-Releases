@@ -43,7 +43,7 @@ function isDesktopUpdateUrl(url) {
 function isDesktopFeedbackUrl(url) {
   try {
     const parsed = new URL(url);
-    return parsed.origin === 'https://filmx.is-best.net' && parsed.pathname === '/feedback.php';
+    return parsed.origin === 'https://filmx.great-site.net' && parsed.pathname === '/feedback.php';
   } catch {
     return false;
   }

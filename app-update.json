@@ -1,7 +1,7 @@
 {
-  "versionCode": 34,
-  "versionName": "1.10.5",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/v1.10.5/FilmX.apk",
-  "sha256": "8d02156622c81b376cb2e2e840b7a467f128cdad4eaace51e4f944ac6efce477",
-  "releaseNotes": "- Refreshes the FilmX website and Android experience.\n- Improves recovery on title pages when no configured playback server is available."
+  "versionCode": 35,
+  "versionName": "1.10.6",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/v1.10.6/FilmX.apk",
+  "sha256": "F047930FAD2CCF7FC1E66D54FADCEE33968BA060EB7F46BAFE8BE1E304D3AD04",
+  "releaseNotes": "- Updates the feedback service to filmx.great-site.net.\n- Refreshes the FilmX website and Android experience."
 }
