@@ -1,11 +1,14 @@
-const VERSION = 'fmx-v38';
+const VERSION = 'fmx-v39';
 
 const CORE = [
   './', 'index.html', 'css/style.css',
   'manifest.json',
+  'favicon.ico',
   'js/data.js', 'js/util.js', 'js/store.js', 'js/api.js', 'js/qrcode-generator.js', 'js/subs.js',
   'js/ui.js', 'js/pages.js', 'js/app.js', 'js/brand.js', 'js/suggest.js',
-  'assets/logo.svg', 'assets/logo-mark.svg'
+  'assets/logo.svg', 'assets/logo-mark.svg',
+  'assets/favicon-16.png', 'assets/favicon-32.png',
+  'assets/apple-touch-icon.png', 'assets/icon-192.png', 'assets/icon-512.png'
 ];
 
 self.addEventListener('install', function (e) {
