@@ -14,6 +14,8 @@ $userAgent = isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : 
 $allowedOrigins = array(
   'https://filmx.is-best.net',
   'https://www.filmx.is-best.net',
+  'https://filmx.great-site.net',
+  'https://www.filmx.great-site.net',
   'https://localhost',
   'capacitor://localhost',
   'filmx://app'
