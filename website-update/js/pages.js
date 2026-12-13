@@ -170,10 +170,10 @@ function renderDownloadQrs(root) {
 }
 
 pages.downloads = function (main) {
-  var tvDownload = 'https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.17/FilmX-TV.apk';
-  var windowsDownload = 'https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.9/FilmX-1.1.9-Windows-Setup.exe';
-  var macDownload = 'https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.9/FilmX-1.1.9-macOS.dmg';
-  var linuxDownload = 'https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.1.9/FilmX-1.1.9-Linux.AppImage';
+  var tvDownload = 'https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.18/FilmX-TV.apk';
+  var windowsDownload = 'https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.2.0/FilmX-1.2.0-Windows-Setup.exe';
+  var macDownload = 'https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.2.0/FilmX-1.2.0-macOS.dmg';
+  var linuxDownload = 'https://github.com/FinalXGamers/FilmX-Releases/releases/download/desktop-v1.2.0/FilmX-1.2.0-Linux.AppImage';
   main.innerHTML = '<div class="wrap downloads-page">' +
     '<header class="downloads-hero"><span class="downloads-eyebrow">FILMX EVERYWHERE</span>' +
       '<h1>FilmX, on your screen</h1>' +
@@ -182,7 +182,7 @@ pages.downloads = function (main) {
       '<article class="download-card download-card--featured">' +
         '<div class="download-card__top"><div class="download-card__icon download-card__icon--android">' + icon('phone', 24) + '</div>' +
           '<span class="download-card__tag">ANDROID</span></div><h2>FilmX for Android</h2>' +
-        '<p>Install the Android app on your phone or tablet. Current version: 1.10.8.</p>' +
+        '<p>Install the Android app on your phone or tablet. Current version: 1.10.9.</p>' +
         '<a class="btn btn--pri" href="' + esc(FMX.CONFIG.androidDownload) + '" target="_blank" rel="noopener">' + icon('download', 16) + 'Download APK</a>' +
         downloadQr(FMX.CONFIG.androidDownload, 'Android FilmX APK download') +
         '<details class="download-help-steps"><summary>How to install on Android</summary><ol>' +
@@ -195,7 +195,7 @@ pages.downloads = function (main) {
       '<article class="download-card">' +
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">ANDROID TV</span></div><h2>FilmX for Android TV</h2>' +
-        '<p>Install the TV edition on Xiaomi TV and other Android TV devices. Current version: 1.0.17. Navigate with your remote.</p>' +
+        '<p>Install the TV edition on Xiaomi TV and other Android TV devices. Current version: 1.0.18. Navigate with your remote.</p>' +
         '<a class="btn btn--secondary" href="' + esc(tvDownload) + '" target="_blank" rel="noopener">' +
           icon('download', 16) + 'Download TV APK</a>' +
         downloadQr(tvDownload, 'Android TV FilmX APK download') +
@@ -208,7 +208,7 @@ pages.downloads = function (main) {
       '<article class="download-card">' +
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">WINDOWS</span></div><h2>FilmX for Windows</h2>' +
-        '<p>Install FilmX as a desktop app with Start Menu and desktop shortcuts. Current version: 1.1.9.</p>' +
+        '<p>Install FilmX as a desktop app with Start Menu and desktop shortcuts. Current version: 1.2.0.</p>' +
         '<a class="btn btn--secondary" href="' + esc(windowsDownload) + '">' +
           icon('download', 16) + 'Download Windows app</a>' +
         downloadQr(windowsDownload, 'Windows FilmX installer download') +
@@ -220,7 +220,7 @@ pages.downloads = function (main) {
       '<article class="download-card">' +
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">MACOS</span></div><h2>FilmX for Mac</h2>' +
-        '<p>One universal disk image for Intel and Apple Silicon Macs. Current version: 1.1.9.</p>' +
+        '<p>One universal disk image for Intel and Apple Silicon Macs. Current version: 1.2.0.</p>' +
         '<a class="btn btn--secondary" href="' + esc(macDownload) + '">' +
           icon('download', 16) + 'Download Mac app</a>' +
         downloadQr(macDownload, 'macOS FilmX installer download') +
@@ -232,7 +232,7 @@ pages.downloads = function (main) {
       '<article class="download-card">' +
         '<div class="download-card__top"><div class="download-card__icon">' + icon('monitor', 24) + '</div>' +
           '<span class="download-card__tag">LINUX</span></div><h2>FilmX for Linux</h2>' +
-        '<p>Run FilmX as a standalone AppImage on most 64-bit Linux distributions. Current version: 1.1.9.</p>' +
+        '<p>Run FilmX as a standalone AppImage on most 64-bit Linux distributions. Current version: 1.2.0.</p>' +
         '<a class="btn btn--secondary" href="' + esc(linuxDownload) + '">' +
           icon('download', 16) + 'Download Linux app</a>' +
         downloadQr(linuxDownload, 'Linux FilmX installer download') +

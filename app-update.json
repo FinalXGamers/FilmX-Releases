@@ -1,7 +1,7 @@
 {
-  "versionCode": 37,
-  "versionName": "1.10.8",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/v1.10.8/FilmX.apk",
-  "sha256": "1BF7170C97AC22BDF4777638164A0F690A524D242FE2B9EC6C38837E64D1D432",
-  "releaseNotes": "- Bug reports now include the app edition and version (no device ID).\n- Feedback confirmations include a reference code; owners can track status in the dashboard.\n- Refreshes app download links and the feedback experience."
+  "versionCode": 38,
+  "versionName": "1.10.9",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/v1.10.9/FilmX.apk",
+  "sha256": "9D629EFAD20ACCD4BB0854C7C23137E48DCAFE45648BF7393BD16F4CA3C028B0",
+  "releaseNotes": "- Fixes update checks and progress reporting on Android devices.\n- Bug reports include app edition and version, and feedback has reference codes and owner status tracking."
 }

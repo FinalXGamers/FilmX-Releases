@@ -290,30 +290,43 @@ function startNativeUpdateCheck(updater) {
     function close() {
       overlay.remove();
       document.body.style.overflow = '';
-      if (progressListener) progressListener.remove().catch(function (error) {
-        console.warn('[FilmX] Could not stop listening for update progress:', error);
-      });
+      if (progressListener && typeof progressListener.remove === 'function') {
+        var listener = progressListener;
+        progressListener = null;
+        try {
+          Promise.resolve(listener.remove()).catch(function (error) {
+            console.warn('[FilmX] Could not stop listening for update progress:', error);
+          });
+        } catch (error) {
+          console.warn('[FilmX] Could not stop listening for update progress:', error);
+        }
+      }
     }
     overlay.querySelector('.fmx-update-later').onclick = close;
     if (installsInApp && typeof updater.addListener === 'function') {
-      updater.addListener('downloadProgress', function (progressInfo) {
-        if (!overlay.isConnected) return;
-        if (progressInfo && progressInfo.percent >= 0) {
-          var percent = Math.max(0, Math.min(100, Math.floor(progressInfo.percent)));
-          progressBar.style.width = percent + '%';
-          progress.setAttribute('aria-valuenow', String(percent));
-          progress.classList.remove('is-indeterminate');
-          details.textContent = 'Downloading update… ' + percent + '%';
-        } else {
-          progress.classList.add('is-indeterminate');
-          details.textContent = 'Downloading update…';
-        }
-      }).then(function (listener) {
-        progressListener = listener;
-        if (!overlay.isConnected) close();
-      }).catch(function (error) {
+      try {
+        var registration = updater.addListener('downloadProgress', function (progressInfo) {
+          if (!overlay.isConnected) return;
+          if (progressInfo && progressInfo.percent >= 0) {
+            var percent = Math.max(0, Math.min(100, Math.floor(progressInfo.percent)));
+            progressBar.style.width = percent + '%';
+            progress.setAttribute('aria-valuenow', String(percent));
+            progress.classList.remove('is-indeterminate');
+            details.textContent = 'Downloading update… ' + percent + '%';
+          } else {
+            progress.classList.add('is-indeterminate');
+            details.textContent = 'Downloading update…';
+          }
+        });
+        Promise.resolve(registration).then(function (listener) {
+          progressListener = listener;
+          if (!overlay.isConnected) close();
+        }).catch(function (error) {
+          console.warn('[FilmX] Could not listen for update progress:', error);
+        });
+      } catch (error) {
         console.warn('[FilmX] Could not listen for update progress:', error);
-      });
+      }
     }
     downloadButton.onclick = function () {
       downloadButton.disabled = true;

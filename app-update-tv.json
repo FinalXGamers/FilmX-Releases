@@ -1,7 +1,7 @@
 {
-  "versionCode": 18,
-  "versionName": "1.0.17",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.17/FilmX-TV.apk",
-  "sha256": "8C379C0B30365699A945BE467642BCC0E1CA59B75D9CD12A48F409DF4F150B79",
-  "releaseNotes": "- Bug reports now include the app edition and version (no device ID).\n- Feedback confirmations include a reference code; owners can track status in the dashboard.\n- Refreshes app download links and the feedback experience."
+  "versionCode": 19,
+  "versionName": "1.0.18",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.18/FilmX-TV.apk",
+  "sha256": "268D7BD0A441C76AD79617B904945F52A572983C21929B9CEB322ECC3F55EDFB",
+  "releaseNotes": "- Fixes update checks and progress reporting on Android devices.\n- Bug reports include app edition and version, and feedback has reference codes and owner status tracking."
 }
