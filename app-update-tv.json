@@ -1,7 +1,7 @@
 {
-  "versionCode": 17,
-  "versionName": "1.0.16",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.16/FilmX-TV.apk",
-  "sha256": "F723ACD13DF06E72696F8DD0ACD4CE5C04D34D35AB380D0541B30FD98A5D213E",
-  "releaseNotes": "- Fixes the Back to FilmX action in the Android TV feedback form."
+  "versionCode": 18,
+  "versionName": "1.0.17",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.17/FilmX-TV.apk",
+  "sha256": "8C379C0B30365699A945BE467642BCC0E1CA59B75D9CD12A48F409DF4F150B79",
+  "releaseNotes": "- Bug reports now include the app edition and version (no device ID).\n- Feedback confirmations include a reference code; owners can track status in the dashboard.\n- Refreshes app download links and the feedback experience."
 }

@@ -67,7 +67,7 @@ function ownerPageStart($title) {
     '.muted{color:#a7afc1}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}' .
     '.metric{padding:16px;border:1px solid #30384d;border-radius:12px;background:#10141e}' .
     '.metric strong{display:block;font-size:26px}.metric span{color:#a7afc1;font-size:13px}' .
-    'label{display:grid;gap:7px;margin:12px 0;font-weight:600}input{width:100%;padding:12px;border:1px solid #434c64;' .
+    'label{display:grid;gap:7px;margin:12px 0;font-weight:600}input,select{width:100%;padding:12px;border:1px solid #434c64;' .
     'border-radius:8px;background:#0d111a;color:#fff;font:inherit}button{padding:10px 15px;border:0;border-radius:8px;' .
     'background:#715bff;color:#fff;font:inherit;font-weight:700;cursor:pointer}button.secondary{border:1px solid #434c64;' .
     'background:#202638}.error{color:#ff9ea7}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:560px}' .
@@ -200,7 +200,12 @@ if (!isset($_SESSION['owner_authenticated']) || !$_SESSION['owner_authenticated'
 }
 
 $_SESSION['owner_last_activity'] = time();
-if (!$error && isset($_GET['signedout'])) $notice = 'You are signed out.';
+if (!$error && isset($_SESSION['owner_notice'])) {
+  $notice = (string)$_SESSION['owner_notice'];
+  unset($_SESSION['owner_notice']);
+} elseif (!$error && isset($_GET['signedout'])) {
+  $notice = 'You are signed out.';
+}
 
 $feedbackConfigPath = __DIR__ . DIRECTORY_SEPARATOR . 'filmx-feedback-config.php';
 $feedbackConfig = null;
@@ -218,6 +223,34 @@ $dashboardError = '';
 if (!$database) {
   $dashboardError = 'The shared feedback database is unavailable. Check the private server configuration.';
 } else {
+  require_once __DIR__ . DIRECTORY_SEPARATOR . 'feedback-schema.php';
+  if (!ensureFeedbackSchema($database)) {
+    $dashboardError = 'Feedback storage could not be prepared.';
+  }
+  if (!$dashboardError && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_feedback_status'])) {
+    $referenceCode = isset($_POST['reference_code']) ? trim((string)$_POST['reference_code']) : '';
+    $feedbackStatus = isset($_POST['status']) ? trim((string)$_POST['status']) : '';
+    if (!preg_match('/^FX-[A-F0-9]{16}$/', $referenceCode) ||
+        !in_array($feedbackStatus, array('new', 'reviewing', 'resolved'), true)) {
+      $error = 'Choose a valid feedback status and try again.';
+    } else {
+      $statusStatement = $database->prepare('UPDATE `feedback_submissions` SET `status` = ? WHERE `reference_code` = ?');
+      if (!$statusStatement) {
+        error_log('FilmX owner dashboard status update preparation failed: ' . $database->errno);
+        $error = 'Feedback status could not be saved.';
+      } elseif (!$statusStatement->bind_param('ss', $feedbackStatus, $referenceCode) ||
+          !$statusStatement->execute()) {
+        error_log('FilmX owner dashboard status update failed: ' . $statusStatement->errno);
+        $statusStatement->close();
+        $error = 'Feedback status could not be saved.';
+      } else {
+        $statusStatement->close();
+        $database->close();
+        $_SESSION['owner_notice'] = 'Feedback status saved.';
+        ownerRedirect();
+      }
+    }
+  }
   $createTable = "CREATE TABLE IF NOT EXISTS `film_activity_events` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `event` VARCHAR(20) NOT NULL,
@@ -263,21 +296,14 @@ if (!$database) {
     }
   }
 
-  $feedbackTable = $database->query("SHOW TABLES LIKE 'feedback_submissions'");
-  if (!$feedbackTable) {
-    error_log('FilmX owner dashboard feedback table lookup failed: ' . $database->errno);
-    $dashboardError = 'Feedback entries could not be checked.';
-  } elseif ($feedbackTable->num_rows > 0) {
-    $feedbackTable->free();
+  if (!$dashboardError) {
     $feedbackRows = ownerReadRows($database,
-      "SELECT `type`, `name`, `email`, `title`, `rating`, `message`, `created_at`
+      "SELECT `reference_code`, `status`, `client`, `client_version`, `type`, `name`, `email`, `title`, `rating`, `message`, `created_at`
        FROM `feedback_submissions`
        ORDER BY `created_at` DESC
        LIMIT 50");
     if ($feedbackRows === false) $dashboardError = 'Feedback entries could not be loaded.';
     else $feedback = $feedbackRows;
-  } else {
-    $feedbackTable->free();
   }
   $database->close();
 }
@@ -330,9 +356,23 @@ else {
       '<p class="muted">' . ownerHtml($row['created_at']) . ' · ' .
       ownerHtml($row['name'] !== '' ? $row['name'] : 'Anonymous') .
       ($row['rating'] ? ' · Rating ' . ownerHtml($row['rating']) . '/5' : '') . '</p>' .
+      '<p class="muted">Reference: ' . ownerHtml($row['reference_code']) .
+      ($row['client'] !== '' ? ' · Reported from ' . ownerHtml(
+        $row['client'] === 'android-tv' ? 'Android TV' :
+          ($row['client'] === 'android' ? 'Android phone/tablet' : 'Desktop')
+      ) .
+        ' ' . ownerHtml($row['client_version']) : '') . '</p>' .
       '<p class="message">' . ownerHtml($row['message']) . '</p>' .
       ($row['email'] !== '' ? '<p><a href="mailto:' . ownerHtml($row['email']) . '">' .
-        ownerHtml($row['email']) . '</a></p>' : '') . '</article>';
+        ownerHtml($row['email']) . '</a></p>' : '') .
+      '<form method="post" action="owner.php"><input type="hidden" name="csrf" value="' .
+        ownerHtml($csrf) . '"><input type="hidden" name="reference_code" value="' .
+        ownerHtml($row['reference_code']) . '"><label for="status-' . ownerHtml($row['reference_code']) .
+        '">Status<select id="status-' . ownerHtml($row['reference_code']) .
+        '" name="status"><option value="new"' . ($row['status'] === 'new' ? ' selected' : '') .
+        '>New</option><option value="reviewing"' . ($row['status'] === 'reviewing' ? ' selected' : '') .
+        '>Reviewing</option><option value="resolved"' . ($row['status'] === 'resolved' ? ' selected' : '') .
+        '>Resolved</option></select></label><button type="submit" name="update_feedback_status" value="1">Save status</button></form></article>';
   }
 }
 echo '</section>';

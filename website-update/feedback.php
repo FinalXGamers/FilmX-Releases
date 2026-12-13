@@ -16,7 +16,7 @@ function releaseRateLock($rateFile) {
   }
 }
 
-function sendFeedbackAutoReply($config, $type, $name, $email) {
+function sendFeedbackAutoReply($config, $type, $name, $email, $referenceCode) {
   $autoloadPath = __DIR__ . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'autoload.php';
   if (!is_file($autoloadPath) || !is_readable($autoloadPath)) {
     error_log('FilmX feedback auto-reply could not load PHPMailer.');
@@ -64,7 +64,8 @@ function sendFeedbackAutoReply($config, $type, $name, $email) {
     $mailer->addAddress($email, $name);
     $mailer->Subject = $subjectByType[$type];
     $mailer->isHTML(false);
-    $mailer->Body = str_replace('[Name]', $messageName, (string)$config['autoReplyTemplates'][$type]);
+    $mailer->Body = str_replace('[Name]', $messageName, (string)$config['autoReplyTemplates'][$type]) .
+      "\n\nReference code: " . $referenceCode;
     return $mailer->send();
   } catch (\PHPMailer\PHPMailer\Exception $exception) {
     error_log('FilmX feedback auto-reply failed: ' .
@@ -250,6 +251,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
           <input name="email" id="feedback-email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required>
         </label>
         <p class="email-hint">If you provide an email, we’ll send an automatic acknowledgement about this feedback.</p>
+        <p class="email-hint" id="app-context-note" hidden>For bug reports, FilmX includes this app edition and version. No device ID is sent.</p>
         <div class="review-fields" id="review-fields" hidden>
           <label class="field" for="feedback-title"><span class="field-label">Film or show <small>Optional</small></span>
             <input name="title" id="feedback-title" maxlength="90" placeholder="What did you watch?">
@@ -287,6 +289,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         var typeDescription = document.getElementById('type-description');
         var typeBadge = document.getElementById('type-badge');
         var historySteps = <?php echo $historySteps; ?>;
+        function hashParameter(name) {
+          var parts = location.hash.replace(/^#/, '').split('&');
+          for (var index = 0; index < parts.length; index += 1) {
+            var pair = parts[index].split('=');
+            if (pair[0] === name) {
+              try { return decodeURIComponent(pair.slice(1).join('=')); }
+              catch (error) { return ''; }
+            }
+          }
+          return '';
+        }
+        var feedbackClient = hashParameter('client');
+        var feedbackClientVersion = hashParameter('version');
+        if (['android', 'android-tv', 'desktop'].indexOf(feedbackClient) === -1 ||
+            !/^[0-9]{1,3}(?:\.[0-9]{1,3}){1,2}$/.test(feedbackClientVersion)) {
+          feedbackClient = '';
+          feedbackClientVersion = '';
+        }
 
         back.addEventListener('click', function () {
           if (history.length > historySteps) history.go(-historySteps);
@@ -300,6 +320,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
           document.getElementById('email-required').hidden = !email.required;
           document.getElementById('email-optional').hidden = email.required;
           typeBadge.textContent = type.value;
+          document.getElementById('app-context-note').hidden =
+            type.value !== 'Bug report' || feedbackClient === '';
           typeDescription.textContent = isReview
             ? 'Rate a film or show you’ve watched.'
             : type.value === 'Bug report'
@@ -318,6 +340,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             email: String(fields.get('email') || '').trim(),
             message: String(fields.get('message') || '').trim()
           };
+          if (payload.type === 'Bug report' && feedbackClient) {
+            payload.client = feedbackClient;
+            payload.clientVersion = feedbackClientVersion;
+          }
           if (payload.type === 'Review') {
             payload.title = String(fields.get('title') || '').trim();
             payload.rating = String(fields.get('rating') || '').trim();
@@ -338,12 +364,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
               throw new Error(result && result.error ? result.error : 'Feedback could not be submitted.');
             }
             status.className = 'success';
-            status.textContent = 'Feedback received. Returning to FilmX…';
+            status.textContent = 'Feedback received. Reference code: ' + result.referenceCode + '. Returning to FilmX…';
             button.textContent = 'Sent';
             setTimeout(function () {
               if (history.length > historySteps) history.go(-historySteps);
-              else status.textContent = 'Feedback received. You can return to FilmX now.';
-            }, 900);
+              else status.textContent = 'Feedback received. Reference code: ' + result.referenceCode + '. You can return to FilmX now.';
+            }, 6000);
           } catch (error) {
             status.className = 'error';
             status.textContent = error.message || 'Feedback could not be submitted. Please try again.';
@@ -405,6 +431,19 @@ $email = isset($input['email']) ? trim((string)$input['email']) : '';
 $title = isset($input['title']) ? trim((string)$input['title']) : '';
 $message = isset($input['message']) ? trim((string)$input['message']) : '';
 $rating = isset($input['rating']) ? trim((string)$input['rating']) : '';
+$client = isset($input['client']) && is_string($input['client']) ? trim($input['client']) : '';
+$clientVersion = isset($input['clientVersion']) && is_string($input['clientVersion'])
+  ? trim($input['clientVersion'])
+  : '';
+$allowedClients = array('android', 'android-tv', 'desktop');
+if ($type !== 'Bug report' || $client === '') {
+  $client = '';
+  $clientVersion = '';
+} elseif (!in_array($client, $allowedClients, true) ||
+    !preg_match('/^[0-9]{1,3}(?:\.[0-9]{1,3}){1,2}$/', $clientVersion)) {
+  $client = '';
+  $clientVersion = '';
+}
 $length = function ($value) {
   return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
 };
@@ -467,25 +506,13 @@ if (!$database->set_charset('utf8mb4')) {
   releaseRateLock($rateFile);
   respond(503, array('error' => 'Feedback storage is temporarily unavailable.'));
 }
-$createTable = "CREATE TABLE IF NOT EXISTS `feedback_submissions` (
-  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `type` VARCHAR(20) NOT NULL,
-  `name` VARCHAR(40) NOT NULL DEFAULT '',
-  `email` VARCHAR(254) NOT NULL,
-  `title` VARCHAR(90) NOT NULL DEFAULT '',
-  `rating` TINYINT UNSIGNED NOT NULL DEFAULT 0,
-  `message` TEXT NOT NULL,
-  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_feedback_created_at` (`created_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
-if (!$database->query($createTable)) {
-  error_log('FilmX feedback table setup failed: ' . $database->errno);
+require_once __DIR__ . DIRECTORY_SEPARATOR . 'feedback-schema.php';
+if (!ensureFeedbackSchema($database)) {
   $database->close();
   releaseRateLock($rateFile);
   respond(503, array('error' => 'Feedback storage is temporarily unavailable.'));
 }
-$statement = $database->prepare('INSERT INTO `feedback_submissions` (`type`, `name`, `email`, `title`, `rating`, `message`) VALUES (?, ?, ?, ?, ?, ?)');
+$statement = $database->prepare('INSERT INTO `feedback_submissions` (`reference_code`, `status`, `client`, `client_version`, `type`, `name`, `email`, `title`, `rating`, `message`) VALUES (?, \'new\', ?, ?, ?, ?, ?, ?, ?, ?)');
 if (!$statement) {
   error_log('FilmX feedback insert preparation failed: ' . $database->errno);
   $database->close();
@@ -493,7 +520,16 @@ if (!$statement) {
   respond(503, array('error' => 'Feedback storage is temporarily unavailable.'));
 }
 $ratingValue = $type === 'Review' ? (int)$rating : 0;
-if (!$statement->bind_param('ssssis', $type, $name, $email, $title, $ratingValue, $message) ||
+try {
+  $referenceCode = 'FX-' . strtoupper(bin2hex(random_bytes(8)));
+} catch (Exception $exception) {
+  error_log('FilmX feedback reference generation failed: ' . $exception->getMessage());
+  $statement->close();
+  $database->close();
+  releaseRateLock($rateFile);
+  respond(503, array('error' => 'Feedback could not be submitted. Please try again later.'));
+}
+if (!$statement->bind_param('sssssssis', $referenceCode, $client, $clientVersion, $type, $name, $email, $title, $ratingValue, $message) ||
     !$statement->execute()) {
   error_log('FilmX feedback insert failed: ' . $statement->errno);
   $statement->close();
@@ -508,5 +544,5 @@ rewind($rateFile);
 fwrite($rateFile, (string)time());
 fflush($rateFile);
 releaseRateLock($rateFile);
-$autoReplySent = $email !== '' ? sendFeedbackAutoReply($feedbackConfig, $type, $name, $email) : false;
-respond(200, array('ok' => true, 'autoReplySent' => $autoReplySent));
+$autoReplySent = $email !== '' ? sendFeedbackAutoReply($feedbackConfig, $type, $name, $email, $referenceCode) : false;
+respond(200, array('ok' => true, 'referenceCode' => $referenceCode, 'autoReplySent' => $autoReplySent));

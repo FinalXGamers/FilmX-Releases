@@ -92,6 +92,10 @@ jobs:
           body: |
             FilmX desktop installers for Windows, macOS, and Linux.
 
+            - Bug reports include the app edition and version; no device ID is sent.
+            - Feedback confirmations include a reference code, and the owner dashboard can track status.
+            - Refreshes the in-app downloads and feedback experience.
+
             Desktop updates can be downloaded and installed from inside FilmX. An internet connection is required for catalog data, feedback submissions, streaming, and update checks.
           files: release-assets/*
           make_latest: false

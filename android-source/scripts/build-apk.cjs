@@ -63,6 +63,28 @@ function run(command, args, cwd) {
 }
 
 run('npm.cmd', ['run', 'android:sync'], projectDir);
+const gradleFile = path.join(projectDir, 'android', 'app', 'build.gradle');
+const gradleSource = fs.readFileSync(gradleFile, 'utf8');
+const versionBlock = flavor === 'Tv'
+  ? gradleSource.match(/\btv\s*\{([\s\S]*?)\n\s*\}/)
+  : gradleSource.match(/\bdefaultConfig\s*\{([\s\S]*?)\n\s*\}/);
+const versionMatch = versionBlock && versionBlock[1].match(/versionName\s+"([^"]+)"/);
+if (!versionMatch) throw new Error(`Could not determine the ${flavor} app version from ${gradleFile}`);
+
+const nativeIndex = path.join(projectDir, 'android', 'app', 'src', 'main', 'assets', 'public', 'index.html');
+const nativeIndexSource = fs.readFileSync(nativeIndex, 'utf8');
+const contextMarker = '<!-- FILMX_NATIVE_APP_CONTEXT -->';
+if (!nativeIndexSource.includes(contextMarker)) {
+  throw new Error(`Could not find the native app context marker in ${nativeIndex}`);
+}
+const appContext = {
+  client: flavor === 'Tv' ? 'android-tv' : 'android',
+  version: versionMatch[1]
+};
+fs.writeFileSync(nativeIndex, nativeIndexSource.replace(
+  contextMarker,
+  `<script>window.FMX_APP_CONTEXT=${JSON.stringify(appContext)};</script>`
+));
 const buildType = releaseBuild ? 'Release' : 'Debug';
 run(path.join(projectDir, 'android', 'gradlew.bat'),
   ['assemble' + flavor + buildType], path.join(projectDir, 'android'));

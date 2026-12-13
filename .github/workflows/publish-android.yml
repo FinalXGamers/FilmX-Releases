@@ -17,12 +17,15 @@ jobs:
       - name: Check out release assets
         uses: actions/checkout@v4
 
+      - name: Prepare release notes
+        run: node -e "process.stdout.write(require('./app-update.json').releaseNotes + '\n')" > release-notes.txt
+
       - name: Publish phone APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: FilmX Android ${{ github.ref_name }}
-          body: Signed FilmX Android phone APK.
+          body_path: release-notes.txt
           files: downloads/FilmX.apk
           make_latest: false
           fail_on_unmatched_files: true
@@ -34,12 +37,15 @@ jobs:
       - name: Check out release assets
         uses: actions/checkout@v4
 
+      - name: Prepare release notes
+        run: node -e "process.stdout.write(require('./app-update-tv.json').releaseNotes + '\n')" > release-notes.txt
+
       - name: Publish Android TV APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: FilmX Android TV ${{ github.ref_name }}
-          body: Signed FilmX Android TV APK.
+          body_path: release-notes.txt
           files: downloads/FilmX-TV.apk
           make_latest: false
           fail_on_unmatched_files: true

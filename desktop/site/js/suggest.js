@@ -15,6 +15,26 @@ window.FMX = window.FMX || {};
       capacitor.isNativePlatform());
   }
 
+  function appContext() {
+    if (FMX.isDesktopApp) {
+      var desktopVersion = (navigator.userAgent || '').match(/FilmXDesktop\/([0-9.]+)/);
+      return desktopVersion ? { client: 'desktop', version: desktopVersion[1] } : null;
+    }
+    var nativeContext = window.FMX_APP_CONTEXT;
+    if (!nativeContext || !nativeContext.client || !nativeContext.version) return null;
+    return { client: nativeContext.client, version: nativeContext.version };
+  }
+
+  function feedbackUrl() {
+    var url = ENDPOINT + (ENDPOINT.indexOf('?') === -1 ? '?' : '&') + 'i=1';
+    var context = appContext();
+    if (context) {
+      url += '#client=' + encodeURIComponent(context.client) +
+        '&version=' + encodeURIComponent(context.version);
+    }
+    return url;
+  }
+
   function cooldownLeft() {
     try {
       var last = +(localStorage.getItem(LS_LAST) || 0);
@@ -32,7 +52,7 @@ window.FMX = window.FMX || {};
       }
       if (FMX.feedbackNavigationStarted) return;
       FMX.feedbackNavigationStarted = true;
-      window.location.assign(ENDPOINT + (ENDPOINT.indexOf('?') === -1 ? '?i=1' : '&i=1'));
+      window.location.assign(feedbackUrl());
       return;
     }
 
@@ -145,7 +165,7 @@ window.FMX = window.FMX || {};
     var body = document.getElementById('sgBody').value.trim();
     var rating = type === 'Review' ? document.getElementById('sgRating').value : '';
 
-    return {
+    var data = {
       type: type,
       name: name.slice(0, 40),
       email: email.slice(0, 254),
@@ -153,6 +173,12 @@ window.FMX = window.FMX || {};
       rating: rating,
       message: body.slice(0, 1000)
     };
+    var context = type === 'Bug report' ? appContext() : null;
+    if (context) {
+      data.client = context.client;
+      data.clientVersion = context.version;
+    }
+    return data;
   }
 
   async function post(data) {
@@ -179,7 +205,12 @@ window.FMX = window.FMX || {};
     } catch (error) {
       throw new Error('FilmX support returned an unreadable response. Delivery could not be confirmed; your message is still here.');
     }
-    if (res.ok && result && result.ok === true) return true;
+    if (res.ok && result && result.ok === true) {
+      return {
+        referenceCode: typeof result.referenceCode === 'string' &&
+          /^FX-[A-F0-9]{16}$/.test(result.referenceCode) ? result.referenceCode : ''
+      };
+    }
     if (res.status === 429) throw new Error('A recent message was already sent. Please wait before trying again.');
     if (result && typeof result.error === 'string') throw new Error(result.error);
     if (res.status === 503) throw new Error('Feedback storage is temporarily unavailable. Please try again later.');
@@ -211,9 +242,11 @@ window.FMX = window.FMX || {};
     var data = payload(name, email);
 
     try {
-      await post(data);
+      var result = await post(data);
       try { localStorage.setItem(LS_LAST, String(Date.now())); } catch (e) {}
-      say(msg, 'ok', acknowledgement());
+      say(msg, 'ok', acknowledgement() + (result.referenceCode
+        ? ' Reference code: ' + result.referenceCode + '.'
+        : ' Your message was received, but no reference code was returned. Please do not submit it again.'));
       document.getElementById('sgBody').value = '';
       document.getElementById('sgTitle').value = '';
       document.getElementById('sgCount').textContent = '0';
@@ -224,7 +257,7 @@ window.FMX = window.FMX || {};
         return 'Thank you for your suggestion. Your feedback has been received and will be considered by the FilmX team.';
       }
       send.innerHTML = FMX.icon('check', 16) + '<span>Sent</span>';
-      setTimeout(render, 1400);
+      setTimeout(render, 5000);
     } catch (e) {
       say(msg, 'err', e.message + ' Your message is still in the form. Please try again.');
       send.disabled = false;
