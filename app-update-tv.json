@@ -1,7 +1,7 @@
 {
-  "versionCode": 16,
-  "versionName": "1.0.15",
-  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.15/FilmX-TV.apk",
-  "sha256": "93674E4930E70B21C04E1ACC3326ECB0218851B9D0CEF1E2F4DF59CCF24D1F8C",
-  "releaseNotes": "- Updates the feedback service to filmx.great-site.net.\n- Refreshes the FilmX website and Android TV experience."
+  "versionCode": 17,
+  "versionName": "1.0.16",
+  "apkUrl": "https://github.com/FinalXGamers/FilmX-Releases/releases/download/tv-v1.0.16/FilmX-TV.apk",
+  "sha256": "F723ACD13DF06E72696F8DD0ACD4CE5C04D34D35AB380D0541B30FD98A5D213E",
+  "releaseNotes": "- Fixes the Back to FilmX action in the Android TV feedback form."
 }

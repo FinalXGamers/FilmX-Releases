@@ -32,7 +32,7 @@ window.FMX = window.FMX || {};
       }
       if (FMX.feedbackNavigationStarted) return;
       FMX.feedbackNavigationStarted = true;
-      window.location.assign(ENDPOINT);
+      window.location.assign(ENDPOINT + (ENDPOINT.indexOf('?') === -1 ? '?i=1' : '&i=1'));
       return;
     }
 
